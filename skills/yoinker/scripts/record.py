@@ -27,6 +27,14 @@ TEMPLATE = Path(__file__).resolve().parent.parent / "templates" / "decision-brie
 FORGES = {"github.com", "gitlab.com", "codeberg.org", "bitbucket.org"}
 SAFE_SEGMENT = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]*")
 SHA = re.compile(r"[0-9a-f]{40,64}")
+SCHEMAS = Path(__file__).resolve().parent.parent / "schemas"
+ASSESSMENT_SCHEMA_ID = "yoinker.assessment/v1"
+LEAD_SCHEMA_ID = "yoinker.lead/v1"
+FIELD_ORDER = (
+    "schema", "id", "title", "source", "kind", "revision", "package_digest", "custody", "opened",
+    "updated", "disposition", "reopen_when", "reopen_markers", "leads", "migrated",
+)
+DISPOSITIONS = ("open", "borrow", "try", "track", "reject", "set-aside", "mixed", "unknown")
 
 
 def shared_home() -> Path:
@@ -125,13 +133,427 @@ def template_body() -> str:
 
 def render(title: str, source: str, revision: str | None, pin_note: str, today: str) -> str:
     is_question = record_id(source).startswith("question-")
+    fields = {
+        "schema": ASSESSMENT_SCHEMA_ID,
+        "id": record_id(source),
+        "title": title,
+        "source": source,
+        "kind": "question" if is_question else "artifact",
+        "revision": revision,
+        "package_digest": None,
+        "custody": [],
+        "opened": today,
+        "updated": today,
+        "disposition": "open",
+        "reopen_when": None,
+        "reopen_markers": [],
+        "leads": [],
+    }
     head = [f"# {title}", ""]
     head.append(f"- {'Question' if is_question else 'Source'}: {source}")
     if not is_question:
         pinned = f"`{revision}` ({pin_note})" if revision else pin_note
         head.append(f"- Pinned revision: {pinned}")
     head += [f"- Record opened: {today}", "- Status: open", ""]
-    return "\n".join(head) + "\n" + template_body()
+    return dump_front_matter(fields) + "\n".join(head) + "\n" + template_body()
+
+
+# ------------------------------------------------------------ machine-readable records
+#
+# A record's head is front matter between "---" lines: one "key: value" per line, each
+# value written as JSON. That is valid YAML for readers that want YAML, and it needs
+# nothing beyond the standard library to read back here.
+
+
+def load_schema(name: str) -> dict:
+    return json.loads((SCHEMAS / name).read_text(encoding="utf-8"))
+
+
+_TYPES = {
+    "object": lambda v: isinstance(v, dict),
+    "array": lambda v: isinstance(v, list),
+    "string": lambda v: isinstance(v, str),
+    "boolean": lambda v: isinstance(v, bool),
+    "null": lambda v: v is None,
+    "integer": lambda v: isinstance(v, int) and not isinstance(v, bool),
+    "number": lambda v: isinstance(v, (int, float)) and not isinstance(v, bool),
+}
+
+
+def check(value: object, schema: dict, where: str = "$") -> list[str]:
+    """Validate against the JSON Schema subset the Yoinker schemas use.
+
+    Supported keywords: type, const, enum, required, properties,
+    additionalProperties (false), items, pattern, minLength, maxLength.
+    """
+    errors: list[str] = []
+    if "type" in schema:
+        allowed = schema["type"] if isinstance(schema["type"], list) else [schema["type"]]
+        if not any(_TYPES[name](value) for name in allowed):
+            return [f"{where}: expected {' or '.join(allowed)}"]
+    if "const" in schema and value != schema["const"]:
+        errors.append(f"{where}: must be {schema['const']!r}")
+    if "enum" in schema and value not in schema["enum"]:
+        errors.append(f"{where}: must be one of {', '.join(map(str, schema['enum']))}")
+    if isinstance(value, str):
+        if len(value) < schema.get("minLength", 0):
+            errors.append(f"{where}: too short")
+        if "maxLength" in schema and len(value) > schema["maxLength"]:
+            errors.append(f"{where}: longer than {schema['maxLength']}")
+        if "pattern" in schema and not re.search(schema["pattern"], value):
+            errors.append(f"{where}: does not match {schema['pattern']}")
+    if isinstance(value, dict):
+        for key in schema.get("required", []):
+            if key not in value:
+                errors.append(f"{where}: missing {key}")
+        properties = schema.get("properties", {})
+        for key, item in value.items():
+            if key in properties:
+                errors += check(item, properties[key], f"{where}.{key}")
+            elif schema.get("additionalProperties") is False:
+                errors.append(f"{where}: unexpected field {key}")
+    if isinstance(value, list) and "items" in schema:
+        for index, item in enumerate(value):
+            errors += check(item, schema["items"], f"{where}[{index}]")
+    return errors
+
+
+def split_front_matter(text: str) -> tuple[dict | None, str, list[str]]:
+    """(fields or None, body, parse errors)."""
+    if not text.startswith("---\n"):
+        return None, text, []
+    end = text.find("\n---\n", 3)
+    if end == -1:
+        return None, text, ["front matter is not closed"]
+    fields: dict = {}
+    errors = []
+    for number, line in enumerate(text[4:end].splitlines(), start=2):
+        if not line.strip():
+            continue
+        key, sep, raw = line.partition(":")
+        if not sep or not re.fullmatch(r"[a-z_]+", key):
+            errors.append(f"line {number}: expected 'key: <json>'")
+            continue
+        try:
+            fields[key] = json.loads(raw.strip())
+        except json.JSONDecodeError:
+            errors.append(f"line {number}: value for {key} is not JSON")
+    return fields, text[end + 5:], errors
+
+
+def dump_front_matter(fields: dict) -> str:
+    keys = [k for k in FIELD_ORDER if k in fields] + sorted(set(fields) - set(FIELD_ORDER))
+    lines = [f"{key}: {json.dumps(fields[key], ensure_ascii=False)}" for key in keys]
+    return "---\n" + "\n".join(lines) + "\n---\n"
+
+
+def validate_record_text(text: str, *, allow_legacy: bool = False) -> list[str]:
+    fields, _, errors = split_front_matter(text)
+    if fields is None:
+        return errors or ([] if allow_legacy else ["no front matter; run `record.py migrate`"])
+    if errors:
+        return errors
+    return check(fields, load_schema("assessment-record.v1.schema.json"))
+
+
+def validate_lead(lead: object) -> list[str]:
+    return check(lead, load_schema("lead-record.v1.schema.json"))
+
+
+def read_record(path: Path) -> tuple[dict, str]:
+    fields, body, errors = split_front_matter(path.read_text(encoding="utf-8"))
+    if fields is None or errors:
+        raise ValueError(f"{path}: {'; '.join(errors) or 'no front matter'}")
+    return fields, body
+
+
+def write_record(path: Path, fields: dict, body: str) -> None:
+    problems = check(fields, load_schema("assessment-record.v1.schema.json"))
+    if problems:
+        raise ValueError(f"{path}: {'; '.join(problems)}")
+    temporary = path.with_name(path.name + ".tmp")
+    temporary.write_text(dump_front_matter(fields) + body, encoding="utf-8")
+    os.replace(temporary, path)
+
+
+_URL = re.compile(r"https?://[^\s)\]>`\"'<]+")
+_DATE = re.compile(r"\b(20\d\d-\d\d-\d\d)\b")
+_VERDICT = re.compile(r"\b(borrow|try|track|reject|set[ -]aside)\b", re.I)
+
+
+def derive_fields(path: Path, text: str) -> dict:
+    """Best-effort front matter for a record written before version 1."""
+    lines = text.splitlines()
+    title = next((l[2:].strip() for l in lines if l.startswith("# ")), path.stem)
+    head = "\n".join(lines[:40])
+    source = None
+    for line in lines[:40]:
+        lowered = line.lower()
+        if any(tag in lowered for tag in ("source", "question:", "original", "pinned skill")):
+            if "question:" in lowered and "http" not in lowered:
+                source = line.split(":", 1)[1].strip()
+                break
+            if found := _URL.search(line):
+                source = found.group(0).rstrip(".,;")
+                break
+    if source is None and (found := _URL.search(head)):
+        source = found.group(0).rstrip(".,;")
+    if source is None:
+        source = title
+    source = canonical_source(source)
+    kind = "question" if not source.startswith(("http://", "https://")) else "artifact"
+    revision = next(iter(SHA.findall(head)), None) if kind == "artifact" else None
+    digest = re.search(r"sha256:[0-9a-f]{64}", head)
+    opened = None
+    for line in lines[:40]:
+        if re.search(r"opened|assessed|submitted|date", line, re.I) and (d := _DATE.search(line)):
+            opened = d.group(1)
+            break
+    if opened is None:
+        match = _DATE.search(head)
+        opened = match.group(1) if match else dt.date.fromtimestamp(path.stat().st_mtime).isoformat()
+    status_line = next(
+        (l for l in lines[:40] if re.search(r"\b(status|disposition|decision)\b", l, re.I)), ""
+    )
+    verdicts = {v.lower().replace(" ", "-") for v in _VERDICT.findall(status_line)}
+    if not verdicts:
+        verdicts = table_verdicts(lines) or lead_verdict(lines)
+    if len(verdicts) == 1:
+        disposition = verdicts.pop()
+    elif len(verdicts) > 1:
+        disposition = "mixed"
+    elif re.search(r"\bopen\b", status_line, re.I):
+        disposition = "open"
+    else:
+        disposition = "unknown"
+    reopen_when = None
+    for index, line in enumerate(lines):
+        if re.match(r"#+\s+(what would change the decision|reopen)", line, re.I):
+            paragraph = []
+            for follow in lines[index + 1:]:
+                if follow.startswith("#"):
+                    break
+                if follow.strip():
+                    paragraph.append(follow.strip().lstrip("-* ").strip())
+                elif paragraph:
+                    break
+            if paragraph:
+                reopen_when = " ".join(paragraph)[:1000]
+            break
+    return {
+        "schema": ASSESSMENT_SCHEMA_ID,
+        "id": slugify(path.stem)[:160] or "record",
+        "title": title[:300],
+        "source": source[:2048],
+        "kind": kind,
+        "revision": revision,
+        "package_digest": digest.group(0) if digest else None,
+        "custody": [],
+        "opened": opened,
+        "updated": dt.date.today().isoformat(),
+        "disposition": disposition,
+        "reopen_when": reopen_when,
+        "reopen_markers": [],
+        "leads": [],
+        "migrated": True,
+    }
+
+
+def table_verdicts(lines: list[str]) -> set[str]:
+    """Verdicts from the last column of a Markdown table headed '... | Verdict |'."""
+    found: set[str] = set()
+    in_table = False
+    for line in lines:
+        cells = [c.strip() for c in line.strip().strip("|").split("|")] if line.startswith("|") else []
+        if cells and cells[-1].lower() == "verdict":
+            in_table = True
+            continue
+        if not cells:
+            in_table = False
+            continue
+        if in_table and not set(cells[-1]) <= set("-: "):
+            found |= {v.lower().replace(" ", "-") for v in _VERDICT.findall(cells[-1])[:1]}
+    return found
+
+
+def lead_verdict(lines: list[str]) -> set[str]:
+    """A verdict that opens the first paragraph under Decision or Bottom line."""
+    for index, line in enumerate(lines):
+        if re.match(r"##\s+(decision|bottom line|verdict)\b", line, re.I):
+            for follow in lines[index + 1:]:
+                if follow.strip():
+                    match = re.match(r"[*_`]*(borrow|try|track|reject|set[ -]aside)\b", follow.strip(), re.I)
+                    return {match.group(1).lower().replace(" ", "-")} if match else set()
+    return set()
+
+
+def record_files(paths: list[str]) -> list[Path]:
+    found = []
+    for name in paths:
+        path = Path(name).expanduser()
+        if path.is_dir():
+            found += sorted(p for p in path.glob("*.md") if p.is_file())
+        elif path.is_file():
+            found.append(path)
+        else:
+            print(f"not found: {path}", file=sys.stderr)
+    return found
+
+
+def cmd_validate(args: argparse.Namespace) -> int:
+    failures = 0
+    checked = 0
+    for name in args.paths:
+        path = Path(name).expanduser()
+        if args.lead or path.suffix in {".json", ".jsonl"}:
+            text = path.read_text(encoding="utf-8")
+            items = (
+                [json.loads(l) for l in text.splitlines() if l.strip()]
+                if path.suffix == ".jsonl" else [json.loads(text)]
+            )
+            for number, item in enumerate(items, start=1):
+                checked += 1
+                for problem in validate_lead(item):
+                    failures += 1
+                    print(f"{path}:{number}: {problem}")
+            continue
+        for record in record_files([name]):
+            checked += 1
+            for problem in validate_record_text(
+                record.read_text(encoding="utf-8"), allow_legacy=args.allow_legacy
+            ):
+                failures += 1
+                print(f"{record}: {problem}")
+    print(f"checked {checked}, problems {failures}", file=sys.stderr)
+    return 1 if failures or not checked else 0
+
+
+def cmd_migrate(args: argparse.Namespace) -> int:
+    changed = 0
+    for path in record_files(args.paths):
+        text = path.read_text(encoding="utf-8")
+        fields, _, errors = split_front_matter(text)
+        if fields is not None and not errors:
+            continue
+        derived = derive_fields(path, text)
+        problems = check(derived, load_schema("assessment-record.v1.schema.json"))
+        if problems:
+            print(f"{path}: cannot migrate: {'; '.join(problems)}", file=sys.stderr)
+            continue
+        changed += 1
+        print(f"{path}\t{derived['disposition']}\t{derived['source']}")
+        if args.write:
+            write_record(path, derived, text)
+    if not args.write and changed:
+        print(f"{changed} record(s) would change; rerun with --write", file=sys.stderr)
+    return 0
+
+
+def cmd_link_lead(args: argparse.Namespace) -> int:
+    path = Path(args.record).expanduser()
+    fields, body = read_record(path)
+    leads = list(fields.get("leads", []))
+    added = [lead for lead in args.lead_ids if lead not in leads]
+    if added:
+        fields["leads"] = leads + added
+        fields["updated"] = dt.date.today().isoformat()
+        write_record(path, fields, body)
+    print(json.dumps({"record": str(path), "added": added}))
+    return 0
+
+
+def cmd_set(args: argparse.Namespace) -> int:
+    path = Path(args.record).expanduser()
+    fields, body = read_record(path)
+    for key in ("disposition", "reopen_when", "package_digest", "revision", "title"):
+        value = getattr(args, key)
+        if value is not None:
+            fields[key] = None if value == "" else value
+    if args.custody:
+        fields["custody"] = list(dict.fromkeys([*fields.get("custody", []), *args.custody]))
+    if args.clear_reopen_markers:
+        fields["reopen_markers"] = []
+    fields["updated"] = dt.date.today().isoformat()
+    write_record(path, fields, body)
+    print(path)
+    return 0
+
+
+def spindle_changes(report_json: dict) -> list[dict]:
+    """Upstream moves from `spindle catalog update --json`, as (repo, from, to, changed)."""
+    moves = []
+    for report in report_json.get("reports", []):
+        if report.get("state") != "behind" or not report.get("head"):
+            continue
+        moves.append({
+            "slug": report.get("slug"),
+            "source": report.get("ref"),
+            "from": report.get("pinned"),
+            "to": report["head"],
+            "changed": sorted({*report.get("added", []), *report.get("changed", []),
+                               *report.get("removed", [])}),
+        })
+    return moves
+
+
+def canonical_source(url: str) -> str:
+    """Map a raw file URL on GitHub to its repository; leave anything else alone."""
+    match = re.match(r"https://raw\.githubusercontent\.com/([^/]+)/([^/]+)/", url)
+    return f"https://github.com/{match.group(1)}/{match.group(2)}" if match else url
+
+
+def repo_key(locator: str | None) -> tuple[str, str] | None:
+    """(owner, repo) lowercased for github:owner/repo@rev or a GitHub URL."""
+    if not locator:
+        return None
+    if locator.startswith("github:"):
+        owner_repo = locator[len("github:"):].split("@", 1)[0]
+        parts = owner_repo.split("/")
+        return (parts[0].lower(), parts[1].lower()) if len(parts) >= 2 else None
+    repo = forge_repo(canonical_source(locator))
+    if repo and repo[0] == "github.com":
+        return repo[1].lower(), repo[2].lower()
+    return None
+
+
+def cmd_reopen(args: argparse.Namespace) -> int:
+    report = json.loads(Path(args.spindle_json).expanduser().read_text(encoding="utf-8"))
+    sources = {}
+    if args.catalog_index:
+        index = json.loads(Path(args.catalog_index).expanduser().read_text(encoding="utf-8"))
+        sources = {s["slug"]: s.get("ref") for s in index.get("sources", []) if s.get("slug")}
+    moves = spindle_changes(report)
+    now = dt.datetime.now(dt.timezone.utc).replace(microsecond=0).isoformat()
+    marked = []
+    for path in record_files(args.records):
+        try:
+            fields, body = read_record(path)
+        except ValueError:
+            continue
+        key = repo_key(fields.get("source"))
+        if key is None:
+            continue
+        for move in moves:
+            if repo_key(move["source"] or sources.get(move["slug"])) != key:
+                continue
+            if fields.get("revision") == move["to"]:
+                continue
+            markers = list(fields.get("reopen_markers", []))
+            if any(m.get("to") == move["to"] for m in markers):
+                continue
+            markers.append({
+                "at": now, "by": f"spindle catalog update ({move['slug']})",
+                "from": fields.get("revision") or move["from"], "to": move["to"],
+                "changed": move["changed"][:200],
+                "note": "upstream moved past the assessed revision; reassess and clear",
+            })
+            fields["reopen_markers"] = markers
+            fields["updated"] = dt.date.today().isoformat()
+            marked.append({"record": str(path), "slug": move["slug"], "to": move["to"]})
+            if not args.dry_run:
+                write_record(path, fields, body)
+    print(json.dumps({"moves": len(moves), "marked": marked}, indent=2))
+    return 0
 
 
 def index_path() -> Path:
@@ -263,6 +685,40 @@ def main(argv: list[str] | None = None) -> int:
     new.add_argument("--title", help="record title (default: the source)")
     new.add_argument("--no-pin", action="store_true", help="do not contact the forge")
     new.set_defaults(run=cmd_new)
+
+    validate = commands.add_parser("validate", help="check records or lead files against the schemas")
+    validate.add_argument("paths", nargs="+", help="record files or directories, or lead .json/.jsonl")
+    validate.add_argument("--lead", action="store_true", help="treat every path as lead records")
+    validate.add_argument("--allow-legacy", action="store_true", help="accept records without front matter")
+    validate.set_defaults(run=cmd_validate)
+
+    migrate = commands.add_parser("migrate", help="add front matter to records written before v1")
+    migrate.add_argument("paths", nargs="+", help="record files or directories")
+    migrate.add_argument("--write", action="store_true", help="write the change (default: preview)")
+    migrate.set_defaults(run=cmd_migrate)
+
+    link = commands.add_parser("link-lead", help="attach lead ids to a record")
+    link.add_argument("record")
+    link.add_argument("lead_ids", nargs="+")
+    link.set_defaults(run=cmd_link_lead)
+
+    setter = commands.add_parser("set", help="update a record's machine-readable fields")
+    setter.add_argument("record")
+    setter.add_argument("--disposition", choices=DISPOSITIONS)
+    setter.add_argument("--reopen-when", dest="reopen_when")
+    setter.add_argument("--package-digest", dest="package_digest")
+    setter.add_argument("--revision")
+    setter.add_argument("--title")
+    setter.add_argument("--custody", action="append", help="held evidence id (repeatable)")
+    setter.add_argument("--clear-reopen-markers", action="store_true")
+    setter.set_defaults(run=cmd_set)
+
+    reopen = commands.add_parser("reopen", help="mark records whose upstream moved (spindle JSON)")
+    reopen.add_argument("--spindle-json", required=True, help="output of `spindle catalog update --json`")
+    reopen.add_argument("--catalog-index", help="Spindle catalog index.json, to map slugs to repositories")
+    reopen.add_argument("--dry-run", action="store_true")
+    reopen.add_argument("records", nargs="+", help="record files or directories")
+    reopen.set_defaults(run=cmd_reopen)
 
     args = parser.parse_args(argv)
     return args.run(args)

@@ -1,0 +1,53 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/lavallee/yoinker/skills/yoinker/schemas/assessment-record.v1.schema.json",
+  "title": "Yoinker assessment record front matter, version 1",
+  "description": "The machine-readable head of a Yoinker decision record. It sits between '---' lines at the top of the Markdown file, one 'key: value' per line, each value written as JSON (which is also valid YAML). The Markdown body below it stays the human record.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "id", "title", "source", "revision", "opened", "disposition", "reopen_when"],
+  "properties": {
+    "schema": {"const": "yoinker.assessment/v1"},
+    "id": {"description": "Stable record id; the file name without .md.", "type": "string", "pattern": "^[a-z0-9][a-z0-9-]{0,159}$"},
+    "title": {"type": "string", "minLength": 1, "maxLength": 300},
+    "source": {"description": "The original artifact's URL, or the question for a question record.", "type": "string", "minLength": 1, "maxLength": 2048},
+    "kind": {"enum": ["artifact", "question"]},
+    "revision": {"description": "The pinned revision assessed; null when it could not be pinned.", "type": ["string", "null"], "maxLength": 128},
+    "package_digest": {"description": "Digest of the exact package bytes assessed, for example sha256:<hex> from a Spindle snapshot.", "type": ["string", "null"], "pattern": "^sha256:[0-9a-f]{64}$"},
+    "custody": {
+      "description": "Held copies of the evidence, for example Trawler resource ids.",
+      "type": "array",
+      "items": {"type": "string", "minLength": 1, "maxLength": 256}
+    },
+    "opened": {"type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$"},
+    "updated": {"type": ["string", "null"], "pattern": "^\\d{4}-\\d{2}-\\d{2}$"},
+    "disposition": {
+      "description": "The current overall decision. 'open' means not decided yet; 'set-aside' means triaged out before a full assessment; 'mixed' means mechanisms got different verdicts (see the body); 'unknown' is only for migrated records whose disposition could not be read.",
+      "enum": ["open", "borrow", "try", "track", "reject", "set-aside", "mixed", "unknown"]
+    },
+    "reopen_when": {"description": "The observable condition that should reopen the decision; null only while disposition is open or unknown.", "type": ["string", "null"], "maxLength": 1000},
+    "reopen_markers": {
+      "description": "Appended when an upstream watcher sees the source move past the assessed revision. Cleared by reassessing.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["at", "by", "from", "to"],
+        "properties": {
+          "at": {"type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"},
+          "by": {"type": "string", "minLength": 1, "maxLength": 128},
+          "from": {"type": ["string", "null"], "maxLength": 128},
+          "to": {"type": "string", "minLength": 1, "maxLength": 128},
+          "changed": {"type": "array", "items": {"type": "string", "maxLength": 256}},
+          "note": {"type": ["string", "null"], "maxLength": 1000}
+        }
+      }
+    },
+    "leads": {
+      "description": "Lead ids (yoinker.lead/v1) that pointed at this source.",
+      "type": "array",
+      "items": {"type": "string", "pattern": "^lead:[0-9a-f]{16,64}$"}
+    },
+    "migrated": {"description": "Set when the front matter was derived from a record written before version 1.", "type": "boolean"}
+  }
+}

@@ -60,6 +60,35 @@ Without Python, do the same by hand: create the file from
 A record in a project is a file change. Leave it uncommitted unless the user asked you to commit, and
 tell the user the path.
 
+## The machine-readable head
+
+Every record starts with front matter between `---` lines, one `key: value` per line with the value
+written as JSON. `new` writes it; tools read it, so do not reformat it by hand. Update it with the
+helper:
+
+```bash
+python3 scripts/record.py set <record> --disposition track --reopen-when "<observable condition>"
+python3 scripts/record.py set <record> --package-digest sha256:<hex> --custody <held-copy-id>
+python3 scripts/record.py link-lead <record> lead:<id>
+python3 scripts/record.py validate <record-or-directory>
+```
+
+- `disposition` is the overall decision: `open` until decided, then `borrow`, `try`, `track`, `reject`,
+  `mixed` when mechanisms got different verdicts, or `set-aside` when triage dropped the lead before a
+  full assessment. A `set-aside` still names what would bring it back in `reopen_when`.
+- `revision` and `package_digest` pin exactly what was assessed. `custody` lists held copies of the
+  evidence, such as archive or capture ids.
+- `reopen_markers` are appended by an upstream watcher when the source moves past the assessed
+  revision (`record.py reopen --spindle-json <file>` reads `spindle catalog update --json`). Reassess,
+  then clear them with `set --clear-reopen-markers`.
+- `leads` lists the lead records (see `schemas/lead-record.v1.schema.json`) that pointed at this source,
+  so a later sighting of the same thing finds the earlier decision.
+
+The schema is [`schemas/assessment-record.v1.schema.json`](../schemas/assessment-record.v1.schema.json).
+Records written before it have no head; `record.py migrate <dir>` previews the head it would derive
+from the existing text and `--write` adds it, marked `migrated: true`. Check a derived disposition of
+`unknown` or `mixed` against the body.
+
 ## What a record must not hold
 
 Keep copied source, captured pages, credentials, and private data out of the record. Cite coordinates:

@@ -4,6 +4,31 @@ All notable changes to Yoinker will be documented here. Versions follow semantic
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-04
+
+### Added
+
+- A machine-readable head on every decision record: source, pinned revision, package digest, custody
+  ids, disposition (now including `set-aside` and `mixed`), reopen condition, reopen markers and linked
+  lead ids. `record.py new` writes it.
+- Two published JSON Schemas under `skills/yoinker/schemas/`: the assessment record head and the lead
+  record (one observation of a candidate: where it was seen, why it was followed, and the primary source
+  and revision when resolved). Examples ship beside them.
+- `record.py validate`, `migrate`, `set`, `link-lead` and `reopen`. `reopen` reads the JSON output of
+  `spindle catalog update --json` and marks records whose upstream moved past the assessed revision.
+  All remain standard-library only and never fetch or run the assessed artifact.
+- Repository checks validate the schemas, the examples and the output of `record.py new`.
+
+### Changed
+
+- Records written before 0.4.0 have no head and fail `validate` until `migrate --write` derives one;
+  `validate --allow-legacy` accepts them meanwhile.
+
+### Evidence
+
+- Unit tests cover the new commands. `migrate` was previewed on nine existing records from three
+  stores; each produced a valid head. The held-out behavioral comparison has still not been run.
+
 ## [0.3.0] - 2026-11-23
 
 ### Added

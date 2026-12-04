@@ -1,0 +1,13 @@
+{
+  "schema": "yoinker.lead/v1",
+  "lead_id": "lead:3f1c2a9b8e7d6c5b4a39281706f5e4d3",
+  "source_url": "https://github.com/example-org/agent-skills/blob/0123456789abcdef0123456789abcdef01234567/skills/review/SKILL.md",
+  "trailhead": {"venue": "github", "query": "filename:SKILL.md", "title": "skills/review/SKILL.md", "context_url": null, "saved_by_owner": false},
+  "primary_source": {"url": "https://github.com/example-org/agent-skills", "revision": "0123456789abcdef0123456789abcdef01234567", "path": "skills/review/SKILL.md", "resolved_by": "search-hit"},
+  "channel": "magpie",
+  "channel_ref": "resource:9a8b7c",
+  "observed_at": "2026-12-04T15:00:00Z",
+  "saved_at": null,
+  "reason": "code search hit for a SKILL.md file",
+  "producer": {"name": "magpie skill-leads", "revision": "abc1234"}
+}

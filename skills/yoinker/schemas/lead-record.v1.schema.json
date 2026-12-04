@@ -1,0 +1,76 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/lavallee/yoinker/skills/yoinker/schemas/lead-record.v1.schema.json",
+  "title": "Yoinker lead record, version 1",
+  "description": "One observation of something that might be worth assessing: where it was seen, why it was followed, and, when known, the original artifact and revision it points to. A lead is not evidence. Leads that resolve to the same primary source and revision are the same candidate; keep every lead anyway, so a later sighting can be matched to an earlier assessment.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "lead_id", "source_url", "trailhead", "primary_source", "channel", "observed_at", "reason"],
+  "properties": {
+    "schema": {"const": "yoinker.lead/v1"},
+    "lead_id": {
+      "description": "Stable id for this observation: 'lead:' plus at least 16 lowercase hex characters. Replaying the same observation must produce the same id.",
+      "type": "string",
+      "pattern": "^lead:[0-9a-f]{16,64}$"
+    },
+    "source_url": {
+      "description": "The URL as it was observed: a post, a search hit, a file, a bookmark. Not rewritten.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 2048,
+      "pattern": "^[a-z][a-z0-9+.-]*:"
+    },
+    "trailhead": {
+      "description": "Where and how the lead was seen.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["venue"],
+      "properties": {
+        "venue": {"description": "Where it was seen, for example x, github, hn, bookmark, telegram, feed, catalog.", "type": "string", "minLength": 1, "maxLength": 64},
+        "query": {"description": "The search query, list or feed that surfaced it, when there was one.", "type": ["string", "null"], "maxLength": 512},
+        "title": {"description": "The title or first line as observed.", "type": ["string", "null"], "maxLength": 1024},
+        "context_url": {"description": "The page the URL was found on, when it differs from source_url.", "type": ["string", "null"], "maxLength": 2048},
+        "saved_by_owner": {"description": "True when a person deliberately saved it (a bookmark), false for automated scouting.", "type": "boolean"}
+      }
+    },
+    "primary_source": {
+      "description": "The original artifact the lead points to, or null when it has not been resolved yet.",
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "required": ["url", "revision"],
+      "properties": {
+        "url": {"description": "Canonical location of the artifact, for example https://github.com/owner/repo.", "type": "string", "minLength": 1, "maxLength": 2048, "pattern": "^https?://"},
+        "revision": {"description": "Commit, tag or version when resolved; null keeps the revision explicitly unresolved.", "type": ["string", "null"], "maxLength": 128},
+        "path": {"description": "Path inside the artifact, for example skills/name/SKILL.md.", "type": ["string", "null"], "maxLength": 1024},
+        "resolved_by": {"description": "How the primary source was found, for example search-hit, upstream-link, url-rule.", "type": ["string", "null"], "maxLength": 128}
+      }
+    },
+    "channel": {
+      "description": "The system that produced the lead.",
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_-]{0,63}$"
+    },
+    "channel_ref": {"description": "The producing system's own id for the observation.", "type": ["string", "null"], "maxLength": 512},
+    "observed_at": {
+      "description": "When the producing system first observed it, RFC 3339 with an offset.",
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+    },
+    "saved_at": {
+      "description": "When the owner saved it, if the source dates the save.",
+      "type": ["string", "null"],
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+    },
+    "reason": {"description": "Why the lead was followed: the rule, query or signal that made it a candidate.", "type": "string", "minLength": 1, "maxLength": 1024},
+    "producer": {
+      "description": "The program and revision that wrote the record.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name"],
+      "properties": {
+        "name": {"type": "string", "minLength": 1, "maxLength": 128},
+        "revision": {"type": ["string", "null"], "maxLength": 128}
+      }
+    }
+  }
+}
