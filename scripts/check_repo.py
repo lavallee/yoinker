@@ -35,6 +35,10 @@ REQUIRED = (
     "skills/yoinker/references/keep-a-record.md",
     "skills/yoinker/scripts/record.py",
     "skills/yoinker/templates/decision-brief.md",
+    "skills/yoinker/schemas/lead-record.v1.schema.json",
+    "skills/yoinker/schemas/assessment-record.v1.schema.json",
+    "skills/yoinker/schemas/examples/lead.json",
+    "skills/yoinker/schemas/examples/assessment.md",
 )
 MARKDOWN_LINK = re.compile(r"(?<!!)\[[^\]]+\]\(([^)]+)\)")
 LOCAL_PATH = re.compile(r"(?:/home/[^/\s]+|/Users/[^/\s]+|/media/[^/\s]+|[A-Z]:\\Users\\[^\\\s]+)")
@@ -145,6 +149,31 @@ def check_public_hygiene(errors: list[str]) -> None:
             errors.append(f"local filesystem path in {path.relative_to(ROOT)}: {match.group(0)}")
 
 
+def check_schemas(errors: list[str]) -> None:
+    """The record schemas parse, and the shipped examples satisfy them."""
+    import importlib.util
+
+    helper = ROOT / "skills/yoinker/scripts/record.py"
+    spec = importlib.util.spec_from_file_location("yoinker_record", helper)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    schemas = ROOT / "skills/yoinker/schemas"
+    for path in sorted(schemas.glob("*.schema.json")):
+        try:
+            schema = json.loads(path.read_text(encoding="utf-8"))
+        except json.JSONDecodeError as error:
+            errors.append(f"invalid schema {path.name}: {error}")
+            continue
+        if schema.get("$schema") != "https://json-schema.org/draft/2020-12/schema":
+            errors.append(f"{path.name} must declare JSON Schema draft 2020-12")
+    lead = json.loads((schemas / "examples/lead.json").read_text(encoding="utf-8"))
+    errors += [f"examples/lead.json: {p}" for p in module.validate_lead(lead)]
+    example = (schemas / "examples/assessment.md").read_text(encoding="utf-8")
+    errors += [f"examples/assessment.md: {p}" for p in module.validate_record_text(example)]
+    template = module.render("Example", "https://github.com/example-org/example", None, "not pinned", "2026-01-01")
+    errors += [f"record.py new output: {p}" for p in module.validate_record_text(template)]
+
+
 def main() -> int:
     errors: list[str] = []
     check_required(errors)
@@ -155,6 +184,7 @@ def main() -> int:
     check_site(errors)
     check_links(errors)
     check_public_hygiene(errors)
+    check_schemas(errors)
     if errors:
         print("Yoinker repository checks failed:", file=sys.stderr)
         for error in errors:

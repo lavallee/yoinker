@@ -106,6 +106,8 @@ intact. It does not mean copying code or content without rights.
 - [`references/keep-a-record.md`](skills/yoinker/references/keep-a-record.md) — where records go, how
   earlier ones are found, and how outcomes are logged.
 - [`scripts/record.py`](skills/yoinker/scripts/record.py) — the record helper.
+- [`schemas/`](skills/yoinker/schemas/) — JSON Schemas for the record head and for lead records, with
+  examples. `record.py validate` checks files against them without third-party packages.
 - [`templates/decision-brief.md`](skills/yoinker/templates/decision-brief.md) — an optional durable
   handoff.
 - [`evaluation/protocol.md`](evaluation/protocol.md) — the held-out promotion test.
@@ -113,7 +115,10 @@ intact. It does not mean copying code or content without rights.
 
 ## Status
 
-Version **0.3.0** adds decision records, earlier-record lookup, and an outcome log to the 0.2.0 skill,
+Version **0.4.0** gives each decision record a machine-readable head (source pin, package digest,
+disposition including `set-aside`, reopen condition and markers, linked leads) and publishes two JSON
+Schemas: the assessment record and the lead record. 0.3.0 added decision records, earlier-record lookup,
+and an outcome log to the 0.2.0 skill,
 under the MIT license.
 The skill and dual-harness plugin package pass structural and repository checks. The proposed held-out behavioral comparison has not yet been run;
 availability is not evidence of improved outcomes. See [`RELEASING.md`](RELEASING.md) for the release

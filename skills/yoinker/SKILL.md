@@ -56,4 +56,4 @@ otherwise answer directly without forcing every heading.
 Before assessing an artifact, check whether it was assessed before. When the work ends in a decision
 worth finding again, keep a record with the project it concerns, or in the per-user store when no
 project fits, and log later outcomes there. Read
-[references/keep-a-record.md](references/keep-a-record.md) for where records go and how to open one.
+[references/keep-a-record.md](references/keep-a-record.md) for where records go, how to open one, and the machine-readable head tools read.

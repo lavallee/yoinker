@@ -6,6 +6,7 @@ from __future__ import annotations
 import contextlib
 import importlib.util
 import io
+import json
 import os
 import tempfile
 import unittest
@@ -98,6 +99,97 @@ class RecordTest(unittest.TestCase):
         text = path.read_text(encoding="utf-8")
         self.assertIn("- Question: How do these approaches differ?", text)
         self.assertNotIn("Pinned revision", text)
+
+    def test_new_records_carry_valid_front_matter(self) -> None:
+        _, out = run("new", REPO, "--no-pin", "--project", str(self.project))
+        text = Path(out).read_text(encoding="utf-8")
+        self.assertTrue(text.startswith("---\nschema: \"yoinker.assessment/v1\""))
+        fields, body, errors = record.split_front_matter(text)
+        self.assertEqual(errors, [])
+        self.assertEqual(fields["disposition"], "open")
+        self.assertEqual(fields["id"], "github-example-org-example-tool")
+        self.assertIn("## Bottom line", body)
+        code, _ = run("validate", out)
+        self.assertEqual(code, 0)
+
+    def test_legacy_records_fail_until_migrated(self) -> None:
+        legacy = self.project / "docs" / "yoinker" / "github-example-org-example-tool.md"
+        legacy.parent.mkdir(parents=True)
+        legacy.write_text(
+            "# Example tool\n\n- Source: " + REPO + "\n- Pinned revision: `"
+            + "a" * 40 + "`\n- Record opened: 2026-11-01\n- Status: track\n\n"
+            "## What would change the decision\n\nA release with evaluation results.\n",
+            encoding="utf-8",
+        )
+        self.assertEqual(run("validate", str(legacy))[0], 1)
+        self.assertEqual(run("validate", "--allow-legacy", str(legacy))[0], 0)
+        run("migrate", str(legacy.parent))
+        self.assertFalse(legacy.read_text(encoding="utf-8").startswith("---"))
+        run("migrate", "--write", str(legacy.parent))
+        fields, body, _ = record.split_front_matter(legacy.read_text(encoding="utf-8"))
+        self.assertEqual(fields["source"], REPO)
+        self.assertEqual(fields["revision"], "a" * 40)
+        self.assertEqual(fields["opened"], "2026-11-01")
+        self.assertEqual(fields["disposition"], "track")
+        self.assertEqual(fields["reopen_when"], "A release with evaluation results.")
+        self.assertTrue(fields["migrated"])
+        self.assertTrue(body.startswith("# Example tool"))
+        self.assertEqual(run("validate", str(legacy))[0], 0)
+
+    def test_link_lead_and_set_update_the_front_matter(self) -> None:
+        _, out = run("new", REPO, "--no-pin", "--project", str(self.project))
+        lead = "lead:" + "b" * 32
+        run("link-lead", out, lead)
+        run("link-lead", out, lead)
+        run("set", out, "--disposition", "set-aside", "--reopen-when", "a second sighting",
+            "--custody", "trawler:abc")
+        fields, _, _ = record.split_front_matter(Path(out).read_text(encoding="utf-8"))
+        self.assertEqual(fields["leads"], [lead])
+        self.assertEqual(fields["disposition"], "set-aside")
+        self.assertEqual(fields["custody"], ["trawler:abc"])
+        with self.assertRaises(SystemExit):
+            run("set", out, "--disposition", "maybe")
+
+    def test_spindle_upstream_moves_write_reopen_markers(self) -> None:
+        _, out = run("new", "https://github.com/Example-Org/Example-Tool", "--no-pin",
+                     "--project", str(self.project))
+        run("set", out, "--revision", "c" * 40, "--disposition", "track",
+            "--reopen-when", "upstream changes")
+        report = self.loose / "update.json"
+        report.write_text(json.dumps({"applied": [], "reports": [
+            {"slug": "example", "state": "behind", "pinned": "c" * 40, "head": "d" * 40,
+             "track": "main", "added": ["new-skill"], "changed": ["review"], "removed": [],
+             "new_risks": {}},
+            {"slug": "other", "state": "current", "pinned": "e" * 40, "head": "e" * 40},
+        ]}), encoding="utf-8")
+        index = self.loose / "index.json"
+        index.write_text(json.dumps({"sources": [
+            {"slug": "example", "ref": "github:example-org/example-tool@" + "c" * 40},
+            {"slug": "other", "ref": "github:someone/else@" + "e" * 40},
+        ]}), encoding="utf-8")
+        args = ("reopen", "--spindle-json", str(report), "--catalog-index", str(index),
+                str(Path(out).parent))
+        self.assertEqual(run(*args)[0], 0)
+        run(*args)
+        fields, _, _ = record.split_front_matter(Path(out).read_text(encoding="utf-8"))
+        self.assertEqual(len(fields["reopen_markers"]), 1)
+        marker = fields["reopen_markers"][0]
+        self.assertEqual((marker["from"], marker["to"]), ("c" * 40, "d" * 40))
+        self.assertEqual(marker["changed"], ["new-skill", "review"])
+        self.assertEqual(run("validate", out)[0], 0)
+
+    def test_lead_records_are_checked_against_the_schema(self) -> None:
+        example = HELPER.parent.parent / "schemas" / "examples" / "lead.json"
+        self.assertEqual(run("validate", str(example))[0], 0)
+        lead = json.loads(example.read_text(encoding="utf-8"))
+        lead["lead_id"] = "not-a-lead"
+        del lead["reason"]
+        problems = record.validate_lead(lead)
+        self.assertTrue(any("lead_id" in p for p in problems))
+        self.assertTrue(any("missing reason" in p for p in problems))
+        bad = self.loose / "leads.jsonl"
+        bad.write_text(json.dumps(lead) + "\n", encoding="utf-8")
+        self.assertEqual(run("validate", str(bad))[0], 1)
 
     def test_only_plain_https_forge_repositories_are_pinned(self) -> None:
         for hostile in (
