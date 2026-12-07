@@ -32,7 +32,7 @@ ASSESSMENT_SCHEMA_ID = "yoinker.assessment/v1"
 LEAD_SCHEMA_ID = "yoinker.lead/v1"
 FIELD_ORDER = (
     "schema", "id", "title", "source", "kind", "revision", "package_digest", "custody", "opened",
-    "updated", "disposition", "reopen_when", "reopen_markers", "leads", "migrated",
+    "updated", "disposition", "reopen_when", "reopen_markers", "leads", "transfers", "migrated",
 )
 DISPOSITIONS = ("open", "borrow", "try", "track", "reject", "set-aside", "mixed", "unknown")
 
@@ -148,6 +148,7 @@ def render(title: str, source: str, revision: str | None, pin_note: str, today: 
         "reopen_when": None,
         "reopen_markers": [],
         "leads": [],
+        "transfers": [],
     }
     head = [f"# {title}", ""]
     head.append(f"- {'Question' if is_question else 'Source'}: {source}")
@@ -556,6 +557,161 @@ def cmd_reopen(args: argparse.Namespace) -> int:
     return 0
 
 
+# ------------------------------------------------------------ transfer decisions
+#
+# The head's `transfers` mirrors the body's "Transfer decisions" table so routers can read
+# per-mechanism verdicts without parsing Markdown. The table stays the human record.
+
+TRANSFER_VERDICTS = ("borrow", "try", "track", "reject", "set-aside")
+_BOLD = re.compile(r"\*\*(.+?)\*\*|__(.+?)__")
+_LAVALLEE_REPO = re.compile(r"\blavallee/([A-Za-z0-9][A-Za-z0-9._-]*)")
+_BACKTICKED = re.compile(r"`([^`]+)`")
+
+
+def table_cells(line: str) -> list[str]:
+    """Cells of one Markdown table row, honouring escaped pipes."""
+    inner = line.strip()
+    inner = inner[1:] if inner.startswith("|") else inner
+    inner = inner[:-1] if inner.endswith("|") and not inner.endswith("\\|") else inner
+    return [cell.strip().replace("\\|", "|") for cell in re.split(r"(?<!\\)\|", inner)]
+
+
+def cell_verdict(cell: str) -> str | None:
+    """The first bold verdict in a cell, else its first recognised verdict word."""
+    for match in _BOLD.finditer(cell):
+        found = _VERDICT.search(match.group(1) or match.group(2))
+        if found:
+            return found.group(1).lower().replace(" ", "-")
+    found = _VERDICT.search(cell)
+    return found.group(1).lower().replace(" ", "-") if found else None
+
+
+def plain(cell: str) -> str:
+    return re.sub(r"\*\*|__", "", cell).strip()
+
+
+def infer_project(owner: str | None, projects: Path | None) -> str | None:
+    """An estate repository the owner cell names explicitly, or None.
+
+    `lavallee/<repo>` wins. Otherwise a backticked name that is a git work tree directly
+    under the projects directory, when that directory exists. More than one distinct
+    candidate at the deciding level means none can be named.
+    """
+    if not owner:
+        return None
+    named = list(dict.fromkeys(m.removesuffix(".git") for m in _LAVALLEE_REPO.findall(owner)))
+    if named:
+        return named[0] if len(named) == 1 else None
+    if projects is None or not projects.is_dir():
+        return None
+    local = []
+    for text in _BACKTICKED.findall(owner):
+        name = text.strip()
+        if SAFE_SEGMENT.fullmatch(name) and (projects / name / ".git").exists():
+            local.append(name)
+    local = list(dict.fromkeys(local))
+    return local[0] if len(local) == 1 else None
+
+
+def parse_transfers(body: str, projects: Path | None = None) -> tuple[list[dict] | None, str | None]:
+    """(transfers, None), or (None, reason) when there is no table or it cannot be read."""
+    lines = body.splitlines()
+    start = next(
+        (i for i, l in enumerate(lines) if re.match(r"#+\s+Transfer decisions\b", l, re.I)), None
+    )
+    if start is None:
+        return None, "no Transfer decisions section"
+    table: list[str] = []
+    for line in lines[start + 1:]:
+        if line.startswith("#"):
+            break
+        if line.lstrip().startswith("|"):
+            table.append(line)
+        elif table:
+            break
+    if len(table) < 2:
+        return None, "Transfer decisions has no table"
+    header = [cell.lower() for cell in table_cells(table[0])]
+    if not all(set(cell) <= set("-: ") and cell for cell in table_cells(table[1])):
+        return None, "table header is not followed by a separator row"
+    mechanism_col = next((i for i, h in enumerate(header) if "mechanism" in h), None)
+    verdict_col = next((i for i, h in enumerate(header) if "verdict" in h), None)
+    owner_col = next((i for i, h in enumerate(header) if "owner" in h), None)
+    if mechanism_col is None or verdict_col is None:
+        return None, f"no {'Mechanism' if mechanism_col is None else 'Verdict'} column in {table[0].strip()}"
+    transfers = []
+    for number, line in enumerate(table[2:], start=3):
+        cells = table_cells(line)
+        if not any(cells):
+            continue
+        if len(cells) != len(header):
+            return None, f"table row {number} has {len(cells)} cells, header has {len(header)}"
+        mechanism = plain(cells[mechanism_col])
+        verdict = cell_verdict(cells[verdict_col])
+        if not mechanism:
+            return None, f"table row {number} has no mechanism"
+        if verdict is None:
+            return None, f"table row {number} has no recognised verdict: {cells[verdict_col][:80]!r}"
+        owner = cells[owner_col] if owner_col is not None and cells[owner_col] else None
+        transfers.append({
+            "mechanism": mechanism,
+            "verdict": verdict,
+            "project": infer_project(owner, projects),
+            "owner_hint": owner,
+        })
+    return transfers, None
+
+
+def merge_transfers(old: list[dict], new: list[dict]) -> list[dict]:
+    """New rows, keeping a router's `routed` markers where the mechanism is unchanged."""
+    routed = {}
+    for item in old:
+        if item.get("routed"):
+            routed.setdefault(item.get("mechanism"), item["routed"])
+    merged = []
+    for item in new:
+        item = dict(item)
+        if item["mechanism"] in routed:
+            item["routed"] = routed[item["mechanism"]]
+        merged.append(item)
+    return merged
+
+
+def cmd_transfers(args: argparse.Namespace) -> int:
+    projects = Path(args.projects_dir).expanduser() if args.projects_dir else None
+    tally = {"files": 0, "parsed": 0, "with_borrow_or_try": 0, "unparseable": 0,
+             "transfers": 0, "with_project": 0, "written": 0}
+    for path in record_files(args.paths):
+        tally["files"] += 1
+        text = path.read_text(encoding="utf-8")
+        fields, body, errors = split_front_matter(text)
+        transfers, problem = parse_transfers(body, projects)
+        if problem is None and args.write and (fields is None or errors):
+            problem = "no readable head; run `record.py migrate` first"
+        if problem is None:
+            item_schema = load_schema("assessment-record.v1.schema.json")["properties"]["transfers"]
+            if issues := check(transfers, item_schema, "transfers"):
+                problem = "; ".join(issues)
+        if problem is not None:
+            tally["unparseable"] += 1
+            print(json.dumps({"record": str(path), "error": problem}, ensure_ascii=False))
+            continue
+        tally["parsed"] += 1
+        tally["transfers"] += len(transfers)
+        tally["with_project"] += sum(1 for t in transfers if t["project"])
+        if any(t["verdict"] in ("borrow", "try") for t in transfers):
+            tally["with_borrow_or_try"] += 1
+        merged = merge_transfers((fields or {}).get("transfers") or [], transfers)
+        changed = fields is None or fields.get("transfers") != merged
+        if args.write and changed:
+            write_record(path, {**fields, "transfers": merged}, body)
+            tally["written"] += 1
+        print(json.dumps({"record": str(path), "changed": changed, "transfers": merged},
+                         ensure_ascii=False))
+    print(json.dumps(tally), file=sys.stderr)
+    return 1 if tally["unparseable"] or not tally["files"] else 0
+
+
 def index_path() -> Path:
     return shared_home() / "index.jsonl"
 
@@ -719,6 +875,18 @@ def main(argv: list[str] | None = None) -> int:
     reopen.add_argument("--dry-run", action="store_true")
     reopen.add_argument("records", nargs="+", help="record files or directories")
     reopen.set_defaults(run=cmd_reopen)
+
+    transfers = commands.add_parser(
+        "transfers", help="mirror the Transfer decisions table into the head (default: preview)"
+    )
+    transfers.add_argument("paths", nargs="+", help="record files or directories")
+    transfers.add_argument("--write", action="store_true", help="write the head (body untouched)")
+    transfers.add_argument(
+        "--projects-dir", default="~/Projects",
+        help="where estate repositories are checked out, to recognise backticked repository "
+             "names in the owner cell (default: ~/Projects; skipped when absent; '' disables)",
+    )
+    transfers.set_defaults(run=cmd_transfers)
 
     args = parser.parse_args(argv)
     return args.run(args)

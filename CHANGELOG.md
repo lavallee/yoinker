@@ -4,6 +4,25 @@ All notable changes to Yoinker will be documented here. Versions follow semantic
 
 ## [Unreleased]
 
+### Added
+
+- An optional `transfers` array in the assessment record head (still `yoinker.assessment/v1`; additive).
+  It mirrors the body's Transfer decisions table, one item per mechanism: `mechanism`, `verdict`
+  (`borrow|try|track|reject|set-aside`), `project` when the owner cell names an estate repository
+  explicitly, the raw `owner_hint`, and `routed` markers that a downstream router appends. Routers read
+  per-mechanism verdicts from here instead of scraping Markdown.
+- `record.py transfers PATH... [--write]` derives `transfers` from the table. It previews JSON per file
+  by default; `--write` merges into the head without touching the body, is idempotent, and keeps
+  `routed` markers for mechanisms whose row is unchanged. Tables it cannot read are reported per file.
+- `record.py new` writes `transfers: []`; the decision brief and `keep-a-record.md` describe the mirror.
+
+### Evidence
+
+- A read-only dry run over a live per-user store of 302 records: 287 parsed, 136 with at least one
+  `borrow` or `try`, 15 reported unparseable (12 verdict cells with no verdict word, such as "already
+  have"; 2 unescaped `|` in a cell; 1 with no Transfer decisions section), and 25 of 1,920 transfers
+  with a non-null `project`.
+
 ## [0.4.0] - 2026-12-04
 
 ### Added

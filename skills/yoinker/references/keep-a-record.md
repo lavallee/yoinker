@@ -83,6 +83,14 @@ python3 scripts/record.py validate <record-or-directory>
   then clear them with `set --clear-reopen-markers`.
 - `leads` lists the lead records (see `schemas/lead-record.v1.schema.json`) that pointed at this source,
   so a later sighting of the same thing finds the earlier decision.
+- `transfers` (added in 0.5.0) mirrors the body's Transfer decisions table: one item per mechanism with
+  its `verdict`, the raw `owner_hint` from the owner cell, and `project`, the estate repository when the
+  owner cell names one explicitly (`lavallee/<repo>`, or a backticked name checked out under
+  `~/Projects`). It is how routers read per-mechanism verdicts, so refresh it whenever the table
+  changes: `record.py transfers <record>` previews, `--write` updates the head and leaves the body
+  alone. A table it cannot read (a row without a recognised verdict word, a stray `|`) is reported,
+  not guessed; fix the row. Routers append `routed` markers to an item; Yoinker keeps them while that
+  mechanism's row is unchanged and never writes them itself.
 
 The schema is [`schemas/assessment-record.v1.schema.json`](../schemas/assessment-record.v1.schema.json).
 Records written before it have no head; `record.py migrate <dir>` previews the head it would derive

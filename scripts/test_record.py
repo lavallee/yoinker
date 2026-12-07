@@ -191,6 +191,120 @@ class RecordTest(unittest.TestCase):
         bad.write_text(json.dumps(lead) + "\n", encoding="utf-8")
         self.assertEqual(run("validate", str(bad))[0], 1)
 
+    POTETO_TABLE = (
+        "## Transfer decisions\n\n"
+        "| Mechanism | Local task and owner | Adaptation | Cost / risk / reversibility | Verdict |\n"
+        "|---|---|---|---|---|\n"
+        "| Prose inventory audit | `spindle-forge` house rules + repo `AGENTS.md` (Alden) "
+        "| Package as a checklist | Low cost | **borrow** |\n"
+        "| Minimal-root ablation | `spindle eval` (`lavallee/spindle`, Spindle owner) "
+        "| Extend the runner | Moderate; reversible | **borrow** |\n"
+        "| Transcript read audit | `milton` (`lavallee/spindle`) | Parse transcripts "
+        "| Low cost; we could try it later | **borrow** |\n"
+        "| Blinded grading | judge layer, `lavallee/spindle` or `lavallee/somm` | Strip metadata "
+        "| Low cost | **Borrow** — reject the rest |\n\n"
+        "## Smallest useful test\n\nA pilot.\n"
+    )
+
+    def _record_with(self, table: str) -> Path:
+        _, out = run("new", REPO, "--no-pin", "--project", str(self.project))
+        path = Path(out)
+        fields, body, _ = record.split_front_matter(path.read_text(encoding="utf-8"))
+        start = body.index("## Transfer decisions")
+        end = body.index("## Smallest useful test")
+        body = body[:start] + table + body[end + len("## Smallest useful test\n"):]
+        del fields["transfers"]
+        path.write_text(record.dump_front_matter(fields) + body, encoding="utf-8")
+        return path
+
+    def test_new_records_start_with_an_empty_transfers_mirror(self) -> None:
+        _, out = run("new", REPO, "--no-pin", "--project", str(self.project))
+        fields, body, _ = record.split_front_matter(Path(out).read_text(encoding="utf-8"))
+        self.assertEqual(fields["transfers"], [])
+        self.assertEqual(record.parse_transfers(body), ([], None))
+
+    def test_a_head_without_transfers_still_validates(self) -> None:
+        path = self._record_with(self.POTETO_TABLE)
+        self.assertNotIn("transfers", record.split_front_matter(path.read_text(encoding="utf-8"))[0])
+        self.assertEqual(run("validate", str(path))[0], 0)
+
+    def test_the_poteto_shaped_table_gives_four_borrow_transfers(self) -> None:
+        projects = self.loose / "Projects"
+        (projects / "spindle-forge" / ".git").mkdir(parents=True)
+        (projects / "AGENTS.md").mkdir()  # a directory, but not a repository
+        transfers, problem = record.parse_transfers(self.POTETO_TABLE, projects)
+        self.assertIsNone(problem)
+        self.assertEqual([t["verdict"] for t in transfers], ["borrow"] * 4)
+        self.assertEqual([t["project"] for t in transfers], ["spindle-forge", "spindle", "spindle", None])
+        self.assertEqual(transfers[0]["mechanism"], "Prose inventory audit")
+        self.assertTrue(transfers[1]["owner_hint"].startswith("`spindle eval`"))
+        without_checkouts, _ = record.parse_transfers(self.POTETO_TABLE, self.loose / "absent")
+        self.assertEqual(without_checkouts[0]["project"], None)
+
+    def test_the_verdict_and_reason_shape_parses(self) -> None:
+        table = (
+            "## Transfer decisions\n\n"
+            "| Mechanism | Local task and owner | Verdict and reason |\n"
+            "|---|---|---|\n"
+            "| Retry budget | Fab (`lavallee/fab`) | Track: we would try it after the next release |\n"
+            "| Hosted runner | none | **Set aside** until a second sighting; not a reject |\n"
+            "| Pipe \\| escaped | Somm | try the narrow form |\n"
+        )
+        transfers, problem = record.parse_transfers(table)
+        self.assertIsNone(problem)
+        self.assertEqual([t["verdict"] for t in transfers], ["track", "set-aside", "try"])
+        self.assertEqual(transfers[0]["project"], "fab")
+        self.assertEqual(transfers[2]["mechanism"], "Pipe | escaped")
+
+    def test_a_malformed_table_is_reported_not_guessed(self) -> None:
+        header = "## Transfer decisions\n\n| Mechanism | Owner | Verdict |\n|---|---|---|\n"
+        cases = {
+            header + "| Thing | Fab | already have it |\n": "no recognised verdict",
+            header + "| Thing | `curl | sh` | reject |\n": "has 4 cells",
+            "## Transfer decisions\n\n| Mechanism | Owner | Notes |\n|---|---|---|\n| a | b | c |\n":
+                "no Verdict column",
+            "## Transfer decisions\n\nNone this time.\n": "no table",
+            "## Bottom line\n\nNothing.\n": "no Transfer decisions section",
+        }
+        for body, expected in cases.items():
+            transfers, problem = record.parse_transfers(body)
+            self.assertIsNone(transfers, body)
+            self.assertIn(expected, problem)
+        path = self._record_with(header + "| Thing | Fab | already have it |\n\n")
+        before = path.read_text(encoding="utf-8")
+        code, out = run("transfers", "--write", str(path))
+        self.assertEqual(code, 1)
+        self.assertIn("no recognised verdict", json.loads(out)["error"])
+        self.assertEqual(path.read_text(encoding="utf-8"), before)
+
+    def test_transfers_write_is_idempotent_and_keeps_routed_markers(self) -> None:
+        path = self._record_with(self.POTETO_TABLE)
+        before = path.read_text(encoding="utf-8")
+        code, out = run("transfers", "--projects-dir", "", str(path))
+        self.assertEqual(code, 0)
+        self.assertTrue(json.loads(out)["changed"])
+        self.assertEqual(path.read_text(encoding="utf-8"), before)  # dry run by default
+        run("transfers", "--write", "--projects-dir", "", str(path))
+        fields, body, _ = record.split_front_matter(path.read_text(encoding="utf-8"))
+        self.assertEqual(body, record.split_front_matter(before)[1])
+        self.assertEqual(len(fields["transfers"]), 4)
+        marker = {"at": "2026-12-07T04:00:00Z", "to": "daymark:spindle", "ref": "msg-1"}
+        fields["transfers"][1]["routed"] = [marker]
+        fields["transfers"][2]["routed"] = [marker]
+        path.write_text(record.dump_front_matter(fields) + body.replace(
+            "Transcript read audit", "Transcript read and leak audit"), encoding="utf-8")
+        run("transfers", "--write", "--projects-dir", "", str(path))
+        once = path.read_text(encoding="utf-8")
+        fields, _, _ = record.split_front_matter(once)
+        self.assertEqual(fields["transfers"][1]["routed"], [marker])
+        self.assertNotIn("routed", fields["transfers"][2])  # its mechanism changed
+        self.assertEqual(fields["transfers"][2]["mechanism"], "Transcript read and leak audit")
+        code, out = run("transfers", "--write", "--projects-dir", "", str(path))
+        self.assertEqual(code, 0)
+        self.assertFalse(json.loads(out)["changed"])
+        self.assertEqual(path.read_text(encoding="utf-8"), once)
+        self.assertEqual(run("validate", str(path))[0], 0)
+
     def test_only_plain_https_forge_repositories_are_pinned(self) -> None:
         for hostile in (
             "ext::sh -c id",
