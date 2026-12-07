@@ -4,6 +4,8 @@ All notable changes to Yoinker will be documented here. Versions follow semantic
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-06
+
 ### Added
 
 - An optional `transfers` array in the assessment record head (still `yoinker.assessment/v1`; additive).
