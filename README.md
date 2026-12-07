@@ -115,7 +115,7 @@ intact. It does not mean copying code or content without rights.
 
 ## Status
 
-Version **0.4.0** gives each decision record a machine-readable head (source pin, package digest,
+Version **0.5.0** mirrors Transfer decisions into an additive `transfers` array in the record head (`record.py transfers`). Version **0.4.0** gives each decision record a machine-readable head (source pin, package digest,
 disposition including `set-aside`, reopen condition and markers, linked leads) and publishes two JSON
 Schemas: the assessment record and the lead record. 0.3.0 added decision records, earlier-record lookup,
 and an outcome log to the 0.2.0 skill,
