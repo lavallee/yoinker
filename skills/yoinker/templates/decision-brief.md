@@ -27,7 +27,10 @@ States may include `observed`, `source claim`, `analyst inference`, `unknown`, a
 | Mechanism | Local task and owner | Adaptation | Cost / risk / reversibility | Verdict |
 |---|---|---|---|---|
 
-Verdicts: `borrow`, `try`, `track`, or `reject`.
+Verdicts: `borrow`, `try`, `track`, or `reject`. One mechanism per row, one verdict word per Verdict
+cell (bold it), and name the repository as `lavallee/<repo>` in the owner cell when one will carry the
+work. The head's `transfers` mirrors this table; `record.py transfers --write` refreshes it, and
+routers read it from there.
 
 ## Smallest useful test
 

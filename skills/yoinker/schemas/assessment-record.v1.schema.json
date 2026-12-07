@@ -48,6 +48,35 @@
       "type": "array",
       "items": {"type": "string", "pattern": "^lead:[0-9a-f]{16,64}$"}
     },
+    "transfers": {
+      "description": "Added in 0.5.0. A mirror of the body's Transfer decisions table, one item per mechanism, so routers can read per-mechanism verdicts without parsing Markdown. 'record.py transfers --write' derives it from the table; the table stays the human record and wins on disagreement.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["mechanism", "verdict"],
+        "properties": {
+          "mechanism": {"type": "string", "minLength": 1, "maxLength": 1000},
+          "verdict": {"enum": ["borrow", "try", "track", "reject", "set-aside"]},
+          "project": {"description": "The estate repository that would carry the work, for example 'spindle', when the owner cell names one explicitly; otherwise null.", "type": ["string", "null"], "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,99}$"},
+          "owner_hint": {"description": "The raw text of the table's owner cell; null when the table has no owner column.", "type": ["string", "null"], "maxLength": 2000},
+          "routed": {
+            "description": "Appended by a downstream router when it sends this mechanism on. Yoinker never writes these, and keeps them while the mechanism's row is still in the table.",
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["at", "to"],
+              "properties": {
+                "at": {"type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"},
+                "to": {"type": "string", "minLength": 1, "maxLength": 256},
+                "ref": {"type": ["string", "null"], "maxLength": 512}
+              }
+            }
+          }
+        }
+      }
+    },
     "migrated": {"description": "Set when the front matter was derived from a record written before version 1.", "type": "boolean"}
   }
 }
