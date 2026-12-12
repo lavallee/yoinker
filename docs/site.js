@@ -29,7 +29,7 @@ document.querySelectorAll("[data-copy-text]").forEach((button) => {
   });
 });
 
-/* Theme toggle (respects prefers-color-scheme by default) */
+/* Theme toggle (A2 Admiralty light default, flips cleanly to A3 Night Watch dark) */
 const themeToggle = document.getElementById("theme-toggle");
 if (themeToggle) {
   const saved = window.localStorage.getItem("yoinker-theme");
@@ -38,9 +38,7 @@ if (themeToggle) {
   }
 
   function currentTheme() {
-    const explicit = document.documentElement.getAttribute("data-theme");
-    if (explicit) return explicit;
-    return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+    return document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light";
   }
 
   function syncThemeLabel() {
