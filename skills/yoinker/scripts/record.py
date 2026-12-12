@@ -22,6 +22,8 @@ import sys
 from pathlib import Path
 from urllib.parse import urlsplit
 
+__version__ = "0.5.0"
+
 PROJECT_RECORDS = Path("docs") / "yoinker"
 TEMPLATE = Path(__file__).resolve().parent.parent / "templates" / "decision-brief.md"
 FORGES = {"github.com", "gitlab.com", "codeberg.org", "bitbucket.org"}
@@ -821,8 +823,16 @@ def cmd_new(args: argparse.Namespace) -> int:
     return 0
 
 
+def _read_version() -> str:
+    version_file = Path(__file__).resolve().parent.parent.parent.parent / "VERSION"
+    if version_file.is_file():
+        return version_file.read_text(encoding="utf-8").strip()
+    return __version__
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("-V", "--version", action="version", version=f"%(prog)s {_read_version()}")
     common = argparse.ArgumentParser(add_help=False)
     common.add_argument("--project", default=".", help="directory inside the project (default: .)")
     common.add_argument("--dir", help="record directory the project already uses")
@@ -883,7 +893,7 @@ def main(argv: list[str] | None = None) -> int:
     transfers.add_argument("--write", action="store_true", help="write the head (body untouched)")
     transfers.add_argument(
         "--projects-dir", default="~/Projects",
-        help="where estate repositories are checked out, to recognise backticked repository "
+        help="where local repositories are checked out, to recognise backticked repository "
              "names in the owner cell (default: ~/Projects; skipped when absent; '' disables)",
     )
     transfers.set_defaults(run=cmd_transfers)

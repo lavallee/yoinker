@@ -1,31 +1,67 @@
-# yoinker
+# yoinker (v0.5.0)
 
 > An Agent Skill for explaining unfamiliar tools and ideas, testing whether their mechanisms transfer
 > to a specific situation, and deciding what to borrow, try, track, or reject.
 
+## Install & Invoke
+
+- **Claude Code:**
+  - `/plugin marketplace add lyra-forge/marketplace`
+  - `/plugin install yoinker@lyra-forge`
+  - Invoke: `/yoinker:yoinker`
+- **Codex:**
+  - `codex plugin marketplace add lyra-forge/marketplace`
+  - `codex plugin add yoinker@lyra-forge`
+  - Invoke: `$yoinker:yoinker`
+- **Other skill-compatible agents:** load `skills/yoinker/SKILL.md` and its referenced files directly.
+
+## Record Helper CLI (`skills/yoinker/scripts/record.py`, stdlib-only)
+
+Run with `python3 skills/yoinker/scripts/record.py <command>` (never clones, installs, or executes assessed artifacts):
+
+- `--version` / `-V`: print helper version (`0.5.0`).
+- `where [--project DIR] [--dir DIR] [--shared]`: print where decision records live.
+- `find <query> [--project DIR] [--shared]`: look up an earlier record across the current project, per-user store, and cross-project index.
+- `new <source> [--title TITLE] [--no-pin] [--project DIR] [--shared]`: open one stable Markdown record with `yoinker.assessment/v1` YAML front matter.
+- `validate <paths...> [--lead] [--allow-legacy]`: validate assessment records or lead `.json`/`.jsonl` files against the shipped JSON Schemas.
+- `migrate <paths...> [--write]`: add v1 front matter to pre-v1 records (preview by default).
+- `link-lead <record> <lead_ids...>`: attach lead IDs to a record head.
+- `set <record> [--disposition ...] [--reopen-when ...] [--revision ...] [--custody ...] [--clear-reopen-markers]`: update machine-readable front matter fields.
+- `reopen --spindle-json FILE [--catalog-index FILE] [--dry-run] <records...>`: append reopen markers when upstream repositories move.
+- `transfers <paths...> [--write] [--projects-dir DIR]`: mirror the Markdown `## Transfer decisions` table into the `transfers` front-matter array (preview by default).
+
+## Key Boundaries & Pitfalls
+
+- **Never execute assessed artifacts:** Yoinker inspects sources statically; `record.py new` only queries `git ls-remote` for a default-branch SHA on known HTTPS forges (`--no-pin` skips network).
+- **Keep records out of public repositories by default:** store in `docs/yoinker/` for private projects, a private companion repo, or `$YOINKER_HOME` / `$XDG_DATA_HOME/yoinker/records` (`~/.local/share/yoinker/records`).
+- **Four verdicts only:** `borrow`, `try`, `track`, or `reject` (plus `set-aside` in record dispositions); uncertainty becomes a bounded test with a baseline and stop condition.
+- **Honest status:** Structural and schema checks pass in CI; the held-out behavioral evaluation in `evaluation/protocol.md` has not yet been run.
+
 ## Start here
 
-- [README.md](README.md): Product story, installation path, example prompts, boundaries, and status.
+- [README.md](README.md): Product pitch, installation, inline worked output, boundaries, and status.
 - [skills/yoinker/SKILL.md](skills/yoinker/SKILL.md): Canonical skill instructions and mode router.
-- [skills/yoinker/references/assess-an-artifact.md](skills/yoinker/references/assess-an-artifact.md):
-  Evidence-to-local-transfer procedure for a specific candidate.
-- [skills/yoinker/references/answer-an-open-question.md](skills/yoinker/references/answer-an-open-question.md):
-  Source-grounded explanation and comparison procedure.
-- [skills/yoinker/references/adopt-what-was-decided.md](skills/yoinker/references/adopt-what-was-decided.md):
-  Carrying out an assessment's decisions once implementation is authorized: scope, proof, credit, release.
-- [skills/yoinker/references/keep-a-record.md](skills/yoinker/references/keep-a-record.md): Where a
-  decision record goes, how to find an earlier one, and how outcomes are logged.
-- [skills/yoinker/scripts/record.py](skills/yoinker/scripts/record.py): Dependency-free helper that
-  locates, finds, and opens records.
-- [skills/yoinker/templates/decision-brief.md](skills/yoinker/templates/decision-brief.md): Optional
-  inspectable decision artifact.
-- [evaluation/protocol.md](evaluation/protocol.md): Proposed paired behavioral evaluation and promotion
-  gate.
-- [.codex-plugin/plugin.json](.codex-plugin/plugin.json): Codex plugin metadata.
-- [.claude-plugin/plugin.json](.claude-plugin/plugin.json): Claude Code plugin metadata.
+- [skills/yoinker/references/assess-an-artifact.md](skills/yoinker/references/assess-an-artifact.md): Evidence-to-local-transfer procedure for a specific candidate.
+- [skills/yoinker/references/answer-an-open-question.md](skills/yoinker/references/answer-an-open-question.md): Source-grounded explanation and comparison procedure.
+- [skills/yoinker/references/adopt-what-was-decided.md](skills/yoinker/references/adopt-what-was-decided.md): Carrying out an assessment's decisions once implementation is authorized.
+- [skills/yoinker/references/keep-a-record.md](skills/yoinker/references/keep-a-record.md): Where a decision record goes, how to find earlier ones, and how outcomes are logged.
+- [skills/yoinker/scripts/record.py](skills/yoinker/scripts/record.py): Dependency-free record helper CLI.
+- [skills/yoinker/templates/decision-brief.md](skills/yoinker/templates/decision-brief.md): Optional inspectable decision artifact.
+
+## Schemas & Runnable Examples
+
+- [skills/yoinker/schemas/assessment-record.v1.schema.json](skills/yoinker/schemas/assessment-record.v1.schema.json): JSON Schema (draft 2020-12) for assessment record front matter.
+- [skills/yoinker/schemas/lead-record.v1.schema.json](skills/yoinker/schemas/lead-record.v1.schema.json): JSON Schema (draft 2020-12) for lead records.
+- [skills/yoinker/schemas/examples/assessment.md](skills/yoinker/schemas/examples/assessment.md): Validated example assessment record with Transfer decisions table and `transfers` mirror.
+- [skills/yoinker/schemas/examples/lead.json](skills/yoinker/schemas/examples/lead.json): Validated example lead record.
+- [examples/README.md](examples/README.md): Runnable 60-second walkthrough of `record.py validate`, `transfers`, and `new`.
+- [examples/smoke.sh](examples/smoke.sh): Automated end-to-end smoke script run in CI.
 
 ## Project documents
 
+- [evaluation/protocol.md](evaluation/protocol.md): Proposed paired behavioral evaluation and promotion gate.
+- [.codex-plugin/plugin.json](.codex-plugin/plugin.json): Codex plugin metadata.
+- [.claude-plugin/plugin.json](.claude-plugin/plugin.json): Claude Code plugin metadata.
 - [CONTRIBUTING.md](CONTRIBUTING.md): Contribution and evidence expectations.
 - [RELEASING.md](RELEASING.md): Versioning, behavioral gate, distribution review, and release checklist.
 - [CHANGELOG.md](CHANGELOG.md): Version history.

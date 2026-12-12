@@ -27,6 +27,8 @@ REQUIRED = (
     "docs/favicon.svg",
     "docs/.nojekyll",
     "evaluation/protocol.md",
+    "examples/README.md",
+    "examples/smoke.sh",
     "skills/yoinker/SKILL.md",
     "skills/yoinker/agents/openai.yaml",
     "skills/yoinker/references/assess-an-artifact.md",
@@ -86,7 +88,9 @@ def check_version(errors: list[str]) -> None:
     for relative in (
         "README.md",
         "CHANGELOG.md",
+        "llms.txt",
         "docs/index.html",
+        "skills/yoinker/scripts/record.py",
         ".codex-plugin/plugin.json",
         ".claude-plugin/plugin.json",
     ):

@@ -321,6 +321,25 @@ class RecordTest(unittest.TestCase):
             record.forge_repo(REPO + ".git"), ("github.com", "example-org", "example-tool")
         )
 
+    def test_version_flag_prints_repo_version(self) -> None:
+        expected = (HELPER.parents[3] / "VERSION").read_text(encoding="utf-8").strip()
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(io.StringIO()):
+            with self.assertRaises(SystemExit) as ctx:
+                record.main(["--version"])
+        self.assertEqual(ctx.exception.code, 0)
+        self.assertIn(expected, out.getvalue())
+
+    def test_transfers_help_avoids_internal_jargon(self) -> None:
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(io.StringIO()):
+            with self.assertRaises(SystemExit) as ctx:
+                record.main(["transfers", "--help"])
+        self.assertEqual(ctx.exception.code, 0)
+        help_text = out.getvalue()
+        self.assertNotIn("estate repositories", help_text)
+        self.assertIn("local repositories", help_text)
+
 
 if __name__ == "__main__":
     unittest.main()

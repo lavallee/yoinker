@@ -57,6 +57,32 @@ Or ask an open question:
 Yoinker will inspect available local context before claiming local fit. If that context is missing, it
 will explain the general mechanism and name the facts that would change the decision.
 
+### Example output & 60-second record check
+
+Every assessment separates mechanisms into a concrete Transfer decisions table (excerpt from
+[`skills/yoinker/schemas/examples/assessment.md`](skills/yoinker/schemas/examples/assessment.md)):
+
+| Mechanism | Local task and owner | Adaptation | Cost / risk / reversibility | Verdict |
+|---|---|---|---|---|
+| Review skill with a rubric file | Spindle catalog (`lavallee/spindle`) | Watch for evaluation results | None until it moves | **track** |
+| Bundled installer | none | none | Writes global agent config | **reject** |
+
+You can validate and inspect the machine-readable record locally with zero dependencies:
+
+```bash
+python3 skills/yoinker/scripts/record.py validate \
+  skills/yoinker/schemas/examples/assessment.md \
+  skills/yoinker/schemas/examples/lead.json
+# checked 2, problems 0
+
+python3 skills/yoinker/scripts/record.py transfers --projects-dir "" \
+  skills/yoinker/schemas/examples/assessment.md
+# {"record": "skills/yoinker/schemas/examples/assessment.md", "changed": false, "transfers": [...]}
+# {"files": 1, "parsed": 1, "with_borrow_or_try": 0, "unparseable": 0, "transfers": 2, "with_project": 1, "written": 0}
+```
+
+See [`examples/README.md`](examples/README.md) for a full runnable walkthrough (or run `bash examples/smoke.sh`).
+
 ## What changes in the answer
 
 - Discovery links become leads; original artifacts become evidence.
