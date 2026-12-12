@@ -48,6 +48,16 @@
       "type": "array",
       "items": {"type": "string", "pattern": "^lead:[0-9a-f]{16,64}$"}
     },
+    "supersedes": {
+      "description": "Earlier record ids that this decision supersedes.",
+      "type": "array",
+      "items": {"type": "string", "pattern": "^[a-z0-9][a-z0-9-]{0,159}$"}
+    },
+    "relates": {
+      "description": "Related record ids linked to this decision.",
+      "type": "array",
+      "items": {"type": "string", "pattern": "^[a-z0-9][a-z0-9-]{0,159}$"}
+    },
     "transfers": {
       "description": "Added in 0.5.0. A mirror of the body's Transfer decisions table, one item per mechanism, so routers can read per-mechanism verdicts without parsing Markdown. 'record.py transfers --write' derives it from the table; the table stays the human record and wins on disagreement.",
       "type": "array",

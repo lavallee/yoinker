@@ -340,6 +340,94 @@ class RecordTest(unittest.TestCase):
         self.assertNotIn("estate repositories", help_text)
         self.assertIn("local repositories", help_text)
 
+    def test_timeline_emits_chronological_markdown_json_and_escaped_html(self) -> None:
+        _, first = run(
+            "new", "https://github.com/example-org/alpha-tool",
+            "--title", "Alpha <script>alert(1)</script>",
+            "--no-pin", "--project", str(self.project),
+        )
+        run(
+            "set", first,
+            "--disposition", "track",
+            "--reopen-when", "v2 adds <eval> & benchmarks",
+        )
+        # Backdate first record so chronological ordering is deterministic.
+        p1 = Path(first)
+        f1, b1, _ = record.split_front_matter(p1.read_text(encoding="utf-8"))
+        f1["opened"] = "2026-01-10"
+        f1["updated"] = "2026-01-10"
+        f1["transfers"] = [
+            {"mechanism": "Rubric <check>", "verdict": "borrow", "project": "spindle", "owner_hint": "spindle"}
+        ]
+        record.write_record(p1, f1, b1)
+
+        _, second = run(
+            "new", "https://github.com/example-org/beta-tool",
+            "--title", "Beta Tool",
+            "--no-pin", "--project", str(self.project),
+        )
+        run(
+            "set", second,
+            "--disposition", "borrow",
+            "--reopen-when", "upstream archives repo",
+            "--supersedes", "github-example-org-alpha-tool",
+            "--relates", "question-how-do-these-differ",
+        )
+        p2 = Path(second)
+        f2, b2, _ = record.split_front_matter(p2.read_text(encoding="utf-8"))
+        f2["opened"] = "2026-02-15"
+        f2["updated"] = "2026-02-15"
+        record.write_record(p2, f2, b2)
+
+        self.assertEqual(run("validate", str(p1), str(p2))[0], 0)
+
+        # JSON output
+        code, json_out = run("timeline", "--format", "json", str(p1.parent))
+        self.assertEqual(code, 0)
+        payload = json.loads(json_out)
+        self.assertEqual(payload["schema"], "yoinker.timeline/v1")
+        self.assertEqual([r["id"] for r in payload["records"]], [
+            "github-example-org-alpha-tool",
+            "github-example-org-beta-tool",
+        ])
+        self.assertEqual(payload["counts"]["records"], 2)
+        self.assertEqual(payload["counts"]["transfers"], 1)
+        edge_kinds = {(e["from"], e["to"], e["kind"]) for e in payload["edges"]}
+        self.assertIn(("github-example-org-beta-tool", "github-example-org-alpha-tool", "supersedes"), edge_kinds)
+        self.assertIn(("github-example-org-beta-tool", "question-how-do-these-differ", "relates"), edge_kinds)
+        self.assertIn(("github-example-org-alpha-tool", "spindle", "transfer"), edge_kinds)
+
+        # Markdown output
+        code, md_out = run("timeline", "--format", "markdown", str(p1.parent))
+        self.assertEqual(code, 0)
+        self.assertIn("## Chronological Timeline", md_out)
+        self.assertIn("```mermaid", md_out)
+        self.assertIn("-->|supersedes|", md_out)
+        self.assertIn("-.->|relates|", md_out)
+
+        # HTML output written to --out with full HTML escaping
+        html_file = self.loose / "out" / "timeline.html"
+        code, out_path = run(
+            "timeline", "--format", "html", "--out", str(html_file),
+            "--title", "Decisions <2026>", str(p1.parent),
+        )
+        self.assertEqual(code, 0)
+        self.assertEqual(Path(out_path), html_file)
+        rendered = html_file.read_text(encoding="utf-8")
+        self.assertIn("<!doctype html>", rendered)
+        self.assertNotIn("<script>alert(1)</script>", rendered)
+        self.assertIn("&lt;script&gt;alert(1)&lt;/script&gt;", rendered)
+        self.assertIn("Rubric &lt;check&gt;", rendered)
+        self.assertIn("Decisions &lt;2026&gt;", rendered)
+        self.assertIn("--&gt;|supersedes|", rendered)
+        self.assertIn("-.-&gt;|relates|", rendered)
+
+    def test_timeline_returns_nonzero_when_no_records_exist(self) -> None:
+        empty_dir = self.loose / "empty"
+        empty_dir.mkdir()
+        code, _ = run("timeline", str(empty_dir))
+        self.assertEqual(code, 1)
+
 
 if __name__ == "__main__":
     unittest.main()

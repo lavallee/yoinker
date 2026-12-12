@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import argparse
 import datetime as dt
+import html
 import json
 import os
 import re
@@ -34,7 +35,8 @@ ASSESSMENT_SCHEMA_ID = "yoinker.assessment/v1"
 LEAD_SCHEMA_ID = "yoinker.lead/v1"
 FIELD_ORDER = (
     "schema", "id", "title", "source", "kind", "revision", "package_digest", "custody", "opened",
-    "updated", "disposition", "reopen_when", "reopen_markers", "leads", "transfers", "migrated",
+    "updated", "disposition", "reopen_when", "reopen_markers", "leads", "supersedes", "relates",
+    "transfers", "migrated",
 )
 DISPOSITIONS = ("open", "borrow", "try", "track", "reject", "set-aside", "mixed", "unknown")
 
@@ -474,6 +476,10 @@ def cmd_set(args: argparse.Namespace) -> int:
             fields[key] = None if value == "" else value
     if args.custody:
         fields["custody"] = list(dict.fromkeys([*fields.get("custody", []), *args.custody]))
+    if getattr(args, "supersedes", None):
+        fields["supersedes"] = list(dict.fromkeys([*fields.get("supersedes", []), *args.supersedes]))
+    if getattr(args, "relates", None):
+        fields["relates"] = list(dict.fromkeys([*fields.get("relates", []), *args.relates]))
     if args.clear_reopen_markers:
         fields["reopen_markers"] = []
     fields["updated"] = dt.date.today().isoformat()
@@ -714,6 +720,285 @@ def cmd_transfers(args: argparse.Namespace) -> int:
     return 1 if tally["unparseable"] or not tally["files"] else 0
 
 
+# ------------------------------------------------------------ decision timeline & graph
+#
+# Static chronological timeline + Mermaid supersedes/relates graph over decision records.
+# Standard library only; all dynamic HTML output is escaped with html.escape().
+
+_BODY_REL_RE = re.compile(r"^\s*[-*]?\s*(supersedes|relates)\s*:\s*(.+)$", re.I)
+_RECORD_ID_TOKEN = re.compile(r"[a-z0-9][a-z0-9-]{0,159}")
+
+
+def _body_relations(body: str) -> tuple[list[str], list[str]]:
+    """Extract optional 'Supersedes: id1, id2' / 'Relates: id1, id2' lines from Markdown body."""
+    supersedes: list[str] = []
+    relates: list[str] = []
+    for line in body.splitlines():
+        if line.startswith("## "):
+            break
+        match = _BODY_REL_RE.match(line)
+        if not match:
+            continue
+        kind = match.group(1).lower()
+        targets = _RECORD_ID_TOKEN.findall(match.group(2).lower())
+        if kind == "supersedes":
+            supersedes.extend(targets)
+        else:
+            relates.extend(targets)
+    return list(dict.fromkeys(supersedes)), list(dict.fromkeys(relates))
+
+
+def _mermaid_node_id(prefix: str, raw: str) -> str:
+    safe = re.sub(r"[^A-Za-z0-9_]", "_", raw)
+    return f"{prefix}_{safe}" if safe else f"{prefix}_node"
+
+
+def _mermaid_label(text: str) -> str:
+    cleaned = re.sub(r"\s+", " ", text).strip()
+    return cleaned.replace('"', "'").replace("[", "(").replace("]", ")")
+
+
+def collect_timeline_data(paths: list[Path], title: str = "Yoinker Decision Timeline") -> dict:
+    """Read decision records and assemble chronological entries, edges, and Mermaid graph."""
+    entries: list[dict] = []
+    for path in paths:
+        text = path.read_text(encoding="utf-8")
+        fields, body, errors = split_front_matter(text)
+        if fields is None or errors:
+            fields = derive_fields(path, text)
+        transfers = fields.get("transfers")
+        if transfers is None:
+            parsed, _ = parse_transfers(body)
+            transfers = parsed or []
+        body_sup, body_rel = _body_relations(body)
+        supersedes = list(dict.fromkeys([*(fields.get("supersedes") or []), *body_sup]))
+        relates = list(dict.fromkeys([*(fields.get("relates") or []), *body_rel]))
+        entries.append({
+            "id": fields.get("id") or slugify(path.stem),
+            "title": fields.get("title") or path.stem,
+            "source": fields.get("source") or "",
+            "kind": fields.get("kind") or "artifact",
+            "opened": fields.get("opened") or "",
+            "updated": fields.get("updated") or fields.get("opened") or "",
+            "disposition": fields.get("disposition") or "unknown",
+            "reopen_when": fields.get("reopen_when"),
+            "reopen_markers": len(fields.get("reopen_markers") or []),
+            "supersedes": supersedes,
+            "relates": relates,
+            "transfers": transfers,
+            "path": str(path),
+        })
+    entries.sort(key=lambda item: (item["opened"], item["updated"], item["id"]))
+
+    known_ids = {item["id"] for item in entries}
+    edges: list[dict] = []
+    lines = ["flowchart LR"]
+    for item in entries:
+        nid = _mermaid_node_id("rec", item["id"])
+        label = _mermaid_label(f"{item['title']} ({item['disposition']}, {item['opened'] or 'undated'})")
+        lines.append(f'  {nid}["{label}"]')
+
+    external_nodes: set[str] = set()
+    project_nodes: set[str] = set()
+    for item in entries:
+        src_nid = _mermaid_node_id("rec", item["id"])
+        for target in item["supersedes"]:
+            tgt_nid = _mermaid_node_id("rec", target)
+            if target not in known_ids and target not in external_nodes:
+                external_nodes.add(target)
+                lines.append(f'  {tgt_nid}["{_mermaid_label(target)}"]')
+            edges.append({"from": item["id"], "to": target, "kind": "supersedes", "label": "supersedes"})
+            lines.append(f"  {src_nid} -->|supersedes| {tgt_nid}")
+        for target in item["relates"]:
+            tgt_nid = _mermaid_node_id("rec", target)
+            if target not in known_ids and target not in external_nodes:
+                external_nodes.add(target)
+                lines.append(f'  {tgt_nid}["{_mermaid_label(target)}"]')
+            edges.append({"from": item["id"], "to": target, "kind": "relates", "label": "relates"})
+            lines.append(f"  {src_nid} -.->|relates| {tgt_nid}")
+        for transfer in item["transfers"]:
+            proj = transfer.get("project")
+            if not proj:
+                continue
+            proj_nid = _mermaid_node_id("proj", proj)
+            if proj not in project_nodes:
+                project_nodes.add(proj)
+                lines.append(f'  {proj_nid}(["project: {_mermaid_label(proj)}"])')
+            verdict = transfer.get("verdict") or "transfer"
+            edges.append({"from": item["id"], "to": proj, "kind": "transfer", "label": verdict})
+            lines.append(f"  {src_nid} -->|{_mermaid_label(verdict)}| {proj_nid}")
+
+    by_disposition: dict[str, int] = {}
+    transfer_count = 0
+    for item in entries:
+        disp = item["disposition"]
+        by_disposition[disp] = by_disposition.get(disp, 0) + 1
+        transfer_count += len(item["transfers"])
+
+    return {
+        "schema": "yoinker.timeline/v1",
+        "title": title,
+        "counts": {
+            "records": len(entries),
+            "transfers": transfer_count,
+            "edges": len(edges),
+            "by_disposition": dict(sorted(by_disposition.items())),
+        },
+        "records": entries,
+        "edges": edges,
+        "mermaid": "\n".join(lines),
+    }
+
+
+def _md_cell(text: str) -> str:
+    return re.sub(r"\s+", " ", text).strip().replace("|", "\\|")
+
+
+def render_timeline_markdown(data: dict) -> str:
+    counts = data["counts"]
+    disp_summary = ", ".join(f"{k}: {v}" for k, v in counts["by_disposition"].items()) or "none"
+    out = [
+        f"# {data['title']}",
+        "",
+        f"- Records: {counts['records']} ({disp_summary})",
+        f"- Transfer decisions: {counts['transfers']}",
+        f"- Graph edges: {counts['edges']}",
+        "",
+        "## Chronological Timeline",
+        "",
+        "| Opened | Record | Disposition | Transfers | Relations |",
+        "|---|---|---|---|---|",
+    ]
+    for item in data["records"]:
+        rels = []
+        if item["supersedes"]:
+            rels.append("supersedes: " + ", ".join(item["supersedes"]))
+        if item["relates"]:
+            rels.append("relates: " + ", ".join(item["relates"]))
+        transfers_summary = "; ".join(
+            f"{t['mechanism']} ({t['verdict']}" + (f" -> {t['project']}" if t.get("project") else "") + ")"
+            for t in item["transfers"]
+        ) or "—"
+        out.append(
+            f"| {_md_cell(item['opened'] or '—')} "
+            f"| {_md_cell(item['title'])} (`{_md_cell(item['id'])}`) "
+            f"| **{_md_cell(item['disposition'])}** "
+            f"| {_md_cell(transfers_summary)} "
+            f"| {_md_cell('; '.join(rels) or '—')} |"
+        )
+    out += [
+        "",
+        "## Decision Graph (`supersedes` / `relates`)",
+        "",
+        "```mermaid",
+        data["mermaid"],
+        "```",
+        "",
+    ]
+    return "\n".join(out)
+
+
+def _safe_href(url: str) -> str | None:
+    parts = urlsplit(url)
+    if parts.scheme in {"http", "https"} and parts.netloc:
+        return url
+    return None
+
+
+def render_timeline_html(data: dict) -> str:
+    e = lambda s: html.escape(str(s), quote=True)  # noqa: E731
+    counts = data["counts"]
+    badges = " ".join(
+        f'<span class="badge badge-{e(k)}">{e(k)}: {v}</span>'
+        for k, v in counts["by_disposition"].items()
+    )
+    rows = []
+    for item in data["records"]:
+        href = _safe_href(item["source"])
+        title_html = (
+            f'<a href="{e(href)}" rel="noopener noreferrer">{e(item["title"])}</a>'
+            if href else e(item["title"])
+        )
+        transfers_html = ""
+        if item["transfers"]:
+            li = []
+            for t in item["transfers"]:
+                proj = f' &rarr; <code>{e(t["project"])}</code>' if t.get("project") else ""
+                li.append(f'<li><strong>{e(t["verdict"])}</strong>: {e(t["mechanism"])}{proj}</li>')
+            transfers_html = "<ul>" + "".join(li) + "</ul>"
+        else:
+            transfers_html = "<em>none</em>"
+        rels = []
+        if item["supersedes"]:
+            rels.append("supersedes: " + ", ".join(f"<code>{e(x)}</code>" for x in item["supersedes"]))
+        if item["relates"]:
+            rels.append("relates: " + ", ".join(f"<code>{e(x)}</code>" for x in item["relates"]))
+        reopen = f'<div class="reopen">Reopen when: {e(item["reopen_when"])}</div>' if item.get("reopen_when") else ""
+        rows.append(
+            "<tr>"
+            f"<td><code>{e(item['opened'] or '—')}</code></td>"
+            f"<td>{title_html}<div class=\"rec-id\"><code>{e(item['id'])}</code></div>{reopen}</td>"
+            f'<td><span class="badge badge-{e(item["disposition"])}">{e(item["disposition"])}</span></td>'
+            f"<td>{transfers_html}</td>"
+            f"<td>{'<br>'.join(rels) if rels else '—'}</td>"
+            "</tr>"
+        )
+    return "\n".join([
+        "<!doctype html>",
+        '<html lang="en">',
+        "<head>",
+        '<meta charset="utf-8">',
+        '<meta name="viewport" content="width=device-width, initial-scale=1">',
+        f"<title>{e(data['title'])}</title>",
+        "<style>",
+        "body{font-family:system-ui,-apple-system,sans-serif;max-width:1080px;margin:2rem auto;padding:0 1rem;color:#1f2328;line-height:1.5}",
+        "h1,h2{margin-top:1.5rem}table{width:100%;border-collapse:collapse;margin:1rem 0}th,td{border:1px solid #d0d7de;padding:.55rem .7rem;text-align:left;vertical-align:top}th{background:#f6f8fa}",
+        ".meta{margin:.5rem 0 1.25rem;color:#57606a}.badge{display:inline-block;padding:.15rem .5rem;border-radius:999px;font-size:.82rem;font-weight:600;background:#eaeef2;color:#24292f;margin-right:.25rem}",
+        ".badge-borrow{background:#dafbe1;color:#116329}.badge-try{background:#ddf4ff;color:#0969da}.badge-track{background:#fff8c5;color:#9a6700}.badge-reject{background:#ffebe9;color:#cf222e}",
+        ".rec-id,.reopen{font-size:.85rem;color:#57606a;margin-top:.2rem}ul{margin:0;padding-left:1.1rem}pre.mermaid{background:#f6f8fa;border:1px solid #d0d7de;padding:1rem;overflow-x:auto;border-radius:6px}",
+        "</style>",
+        "</head>",
+        "<body>",
+        f"<h1>{e(data['title'])}</h1>",
+        f'<div class="meta">Records: <strong>{counts["records"]}</strong> &middot; Transfers: <strong>{counts["transfers"]}</strong> &middot; Edges: <strong>{counts["edges"]}</strong> {badges}</div>',
+        "<h2>Chronological Timeline</h2>",
+        "<table><thead><tr><th>Opened</th><th>Record</th><th>Disposition</th><th>Transfers</th><th>Relations</th></tr></thead><tbody>",
+        *rows,
+        "</tbody></table>",
+        "<h2>Decision Graph (supersedes / relates)</h2>",
+        f'<pre class="mermaid">{e(data["mermaid"])}</pre>',
+        "</body>",
+        "</html>",
+        "",
+    ])
+
+
+def cmd_timeline(args: argparse.Namespace) -> int:
+    if args.paths:
+        paths = record_files(args.paths)
+    else:
+        directory, _, _ = resolve_dir(args)
+        paths = record_files([str(directory)]) if directory.is_dir() else []
+    if not paths:
+        print("no records found", file=sys.stderr)
+        return 1
+    data = collect_timeline_data(paths, title=args.title)
+    if args.format == "json":
+        rendered = json.dumps(data, indent=2, ensure_ascii=False) + "\n"
+    elif args.format == "html":
+        rendered = render_timeline_html(data)
+    else:
+        rendered = render_timeline_markdown(data)
+    if args.out:
+        out_path = Path(args.out).expanduser()
+        out_path.parent.mkdir(parents=True, exist_ok=True)
+        out_path.write_text(rendered, encoding="utf-8")
+        print(out_path)
+    else:
+        sys.stdout.write(rendered)
+    return 0
+
+
 def index_path() -> Path:
     return shared_home() / "index.jsonl"
 
@@ -876,6 +1161,8 @@ def main(argv: list[str] | None = None) -> int:
     setter.add_argument("--revision")
     setter.add_argument("--title")
     setter.add_argument("--custody", action="append", help="held evidence id (repeatable)")
+    setter.add_argument("--supersedes", action="append", help="earlier record id superseded by this record (repeatable)")
+    setter.add_argument("--relates", action="append", help="related record id (repeatable)")
     setter.add_argument("--clear-reopen-markers", action="store_true")
     setter.set_defaults(run=cmd_set)
 
@@ -897,6 +1184,16 @@ def main(argv: list[str] | None = None) -> int:
              "names in the owner cell (default: ~/Projects; skipped when absent; '' disables)",
     )
     transfers.set_defaults(run=cmd_transfers)
+
+    timeline = commands.add_parser(
+        "timeline", parents=[common],
+        help="emit a static chronological decision timeline and Mermaid supersedes/relates graph",
+    )
+    timeline.add_argument("paths", nargs="*", help="record files or directories (default: resolved record dir)")
+    timeline.add_argument("--format", choices=("markdown", "html", "json"), default="markdown")
+    timeline.add_argument("--out", help="write output to a file instead of stdout")
+    timeline.add_argument("--title", default="Yoinker Decision Timeline", help="document title")
+    timeline.set_defaults(run=cmd_timeline)
 
     args = parser.parse_args(argv)
     return args.run(args)

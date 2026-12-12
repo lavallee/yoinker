@@ -79,6 +79,10 @@ python3 skills/yoinker/scripts/record.py transfers --projects-dir "" \
   skills/yoinker/schemas/examples/assessment.md
 # {"record": "skills/yoinker/schemas/examples/assessment.md", "changed": false, "transfers": [...]}
 # {"files": 1, "parsed": 1, "with_borrow_or_try": 0, "unparseable": 0, "transfers": 2, "with_project": 1, "written": 0}
+
+python3 skills/yoinker/scripts/record.py timeline --format markdown \
+  skills/yoinker/schemas/examples/assessment.md
+# Emits a chronological timeline table + Mermaid supersedes/relates graph (--format markdown|html|json, --out PATH)
 ```
 
 See [`examples/README.md`](examples/README.md) for a full runnable walkthrough (or run `bash examples/smoke.sh`).

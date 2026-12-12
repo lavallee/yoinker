@@ -29,4 +29,11 @@ NEW_RECORD="$(python3 "${RECORD}" new https://github.com/example-org/demo-tool \
 python3 "${RECORD}" set "${NEW_RECORD}" --disposition track --reopen-when "v1.0 release adds benchmarks"
 python3 "${RECORD}" validate "${NEW_RECORD}"
 
+echo "==> 5. Generate static decision timeline (Markdown, JSON, HTML)"
+python3 "${RECORD}" timeline --format markdown "${ASSESSMENT}" "${NEW_RECORD}" > "${TMPDIR_WORK}/timeline.md"
+python3 "${RECORD}" timeline --format json --out "${TMPDIR_WORK}/timeline.json" "${ASSESSMENT}" "${NEW_RECORD}"
+python3 "${RECORD}" timeline --format html --out "${TMPDIR_WORK}/timeline.html" "${ASSESSMENT}" "${NEW_RECORD}"
+grep -q "flowchart LR" "${TMPDIR_WORK}/timeline.md"
+grep -q "<!doctype html>" "${TMPDIR_WORK}/timeline.html"
+
 echo "Yoinker examples smoke test passed."

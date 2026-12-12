@@ -26,9 +26,10 @@ Run with `python3 skills/yoinker/scripts/record.py <command>` (never clones, ins
 - `validate <paths...> [--lead] [--allow-legacy]`: validate assessment records or lead `.json`/`.jsonl` files against the shipped JSON Schemas.
 - `migrate <paths...> [--write]`: add v1 front matter to pre-v1 records (preview by default).
 - `link-lead <record> <lead_ids...>`: attach lead IDs to a record head.
-- `set <record> [--disposition ...] [--reopen-when ...] [--revision ...] [--custody ...] [--clear-reopen-markers]`: update machine-readable front matter fields.
+- `set <record> [--disposition ...] [--reopen-when ...] [--revision ...] [--custody ...] [--supersedes ...] [--relates ...] [--clear-reopen-markers]`: update machine-readable front matter fields.
 - `reopen --spindle-json FILE [--catalog-index FILE] [--dry-run] <records...>`: append reopen markers when upstream repositories move.
 - `transfers <paths...> [--write] [--projects-dir DIR]`: mirror the Markdown `## Transfer decisions` table into the `transfers` front-matter array (preview by default).
+- `timeline [paths...] [--format markdown|html|json] [--out PATH] [--title TITLE]`: emit a static chronological decision timeline and Mermaid `supersedes`/`relates` graph (zero external dependencies; full HTML escaping in HTML output).
 
 ## Key Boundaries & Pitfalls
 
