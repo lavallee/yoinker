@@ -3,12 +3,18 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Yoinker is an evidence-first Agent Skill that explains unfamiliar tools and turns them into bounded borrow, try, track, or reject decisions.">
-  <meta name="color-scheme" content="light">
+  <meta name="description" content="Yoinker v0.5.0 is an evidence-first Agent Skill that explains unfamiliar tools, splits mechanisms into borrow/try/track/reject verdicts, and tracks supersedes decision lineage.">
+  <meta name="color-scheme" content="light dark">
+  <link rel="canonical" href="https://lavallee.github.io/yoinker/">
+  <link rel="alternate" type="text/markdown" href="https://raw.githubusercontent.com/lavallee/yoinker/main/llms.txt">
   <meta property="og:title" content="Yoinker · Understand it. Yoink what transfers.">
-  <meta property="og:description" content="Give your agent a link or a question. Get an evidence-linked explanation and a bounded adoption decision.">
+  <meta property="og:description" content="Give your agent a link or question. Get an evidence-linked explanation, mechanism-level borrow/try/track/reject verdicts, and a machine-readable decision timeline.">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://lavallee.github.io/yoinker/">
+  <meta property="og:site_name" content="Yoinker">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Yoinker · Understand it. Yoink what transfers.">
+  <meta name="twitter:description" content="Evidence-first Agent Skill for Claude Code & Codex: inspect tools, record mechanism verdicts, and render supersedes lineage offline.">
   <title>Yoinker · Understand it. Yoink what transfers.</title>
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="style.css">
@@ -20,8 +26,11 @@
     <a class="wordmark" href="#top" aria-label="Yoinker home">yoinker<span>.</span></a>
     <nav aria-label="Primary navigation">
       <a href="#example">Example</a>
+      <a href="#compare">Compare</a>
       <a href="#install">Install</a>
       <a href="#method">How it works</a>
+      <a href="https://raw.githubusercontent.com/lavallee/yoinker/main/llms.txt">llms.txt</a>
+      <button class="theme-toggle" type="button" id="theme-toggle" aria-label="Toggle color theme" title="Toggle light/dark theme">Theme</button>
       <a class="repo-link" href="https://github.com/lavallee/yoinker">GitHub <span aria-hidden="true">↗</span></a>
     </nav>
   </header>
@@ -29,30 +38,112 @@
   <main id="main">
     <section class="hero" aria-labelledby="hero-heading">
       <div class="hero-copy">
-        <p class="kicker">An evidence-first Agent Skill</p>
+        <p class="kicker">Evidence-first Agent Skill · v0.5.0</p>
         <h1 id="hero-heading">Understand it.<br><em>Yoink what transfers.</em></h1>
-        <p class="lede">Give your agent a repository, paper, product, technique, or open question.
-          Get back what it actually does, what the evidence supports, and what—if anything—fits your
-          situation.</p>
+        <p class="lede">Give your agent a repository, paper, or open question. Get back what the evidence supports, per-mechanism <strong>borrow / try / track / reject</strong> verdicts, and a versioned decision record.</p>
+
+        <div class="cmd-bar" role="region" aria-label="Quick command bar">
+          <div class="cmd-tabs" role="tablist" aria-label="Select command">
+            <button type="button" role="tab" class="cmd-tab is-active" aria-selected="true" data-cmd="/yoinker:yoinker" data-hint="Invoke inside Claude Code after plugin install">Claude Code</button>
+            <button type="button" role="tab" class="cmd-tab" aria-selected="false" data-cmd="$yoinker:yoinker" data-hint="Invoke inside Codex after plugin install">Codex</button>
+            <button type="button" role="tab" class="cmd-tab" aria-selected="false" data-cmd="python3 skills/yoinker/scripts/record.py timeline --format html" data-hint="Render a zero-CDN static timeline &amp; supersedes graph from your records">Timeline CLI</button>
+          </div>
+          <div class="cmd-row">
+            <code id="hero-cmd">/yoinker:yoinker</code>
+            <button class="cmd-copy" type="button" id="hero-cmd-copy" data-copy-target="hero-cmd">Copy</button>
+          </div>
+          <p class="cmd-hint" id="hero-cmd-hint">Invoke inside Claude Code after plugin install</p>
+        </div>
+
         <div class="hero-actions">
           <a class="button button-primary" href="#install">Install Yoinker</a>
-          <a class="button button-secondary" href="https://github.com/lavallee/yoinker">View the source <span aria-hidden="true">↗</span></a>
+          <a class="button button-secondary" href="https://github.com/lavallee/yoinker">GitHub <span aria-hidden="true">↗</span></a>
+          <a class="button button-secondary" href="https://github.com/lavallee/yoinker/releases/tag/v0.5.0">Releases (v0.5.0) <span aria-hidden="true">↗</span></a>
+          <a class="button button-secondary" href="https://raw.githubusercontent.com/lavallee/yoinker/main/llms.txt">llms.txt <span aria-hidden="true">↗</span></a>
         </div>
       </div>
 
-      <aside class="first-prompt" aria-label="Example Yoinker prompt">
-        <div class="prompt-topline">
-          <span>Try this first</span>
-          <span>01 / assess</span>
+      <aside class="timeline-preview" id="timeline-preview" aria-label="Interactive decision timeline and supersedes preview">
+        <div class="preview-topline">
+          <span>Interactive decision timeline</span>
+          <span>yoinker.assessment/v1</span>
         </div>
-        <p>Use <code>$yoinker</code> on this repository. Explain what it does, whether it helps the
-          project in this directory, and what we should borrow, try, track, or reject.</p>
-        <a href="#example">See a worked answer <span aria-hidden="true">↓</span></a>
+
+        <div class="lineage-stage" aria-label="Supersedes lineage diagram">
+          <svg class="lineage-svg" viewBox="0 0 420 96" role="img" aria-label="Lineage graph showing dependency-cruiser v1 superseded by v2, and agent-skills related">
+            <defs>
+              <marker id="arrow-super" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="currentColor"></path>
+              </marker>
+            </defs>
+            <line x1="126" y1="30" x2="248" y2="30" class="edge-supersedes" marker-end="url(#arrow-super)"></line>
+            <text x="187" y="21" text-anchor="middle" class="edge-label">supersedes</text>
+            <line x1="126" y1="36" x2="248" y2="72" class="edge-relates"></line>
+            <text x="178" y="69" text-anchor="middle" class="edge-label edge-label-muted">relates</text>
+
+            <g class="lineage-node is-selected" data-record-node="dep-v1" tabindex="0" role="button" aria-label="Select dependency-cruiser v1 record">
+              <rect x="8" y="14" width="118" height="32" rx="2"></rect>
+              <text x="67" y="28" text-anchor="middle" class="node-title">dep-cruiser v1</text>
+              <text x="67" y="40" text-anchor="middle" class="node-sub">2026-08-30 · try</text>
+            </g>
+
+            <g class="lineage-node" data-record-node="dep-v2" tabindex="0" role="button" aria-label="Select dependency-cruiser v2 record">
+              <rect x="254" y="14" width="158" height="32" rx="2"></rect>
+              <text x="333" y="28" text-anchor="middle" class="node-title">dep-cruiser v2</text>
+              <text x="333" y="40" text-anchor="middle" class="node-sub">2026-12-06 · adopted</text>
+            </g>
+
+            <g class="lineage-node" data-record-node="skills-v1" tabindex="0" role="button" aria-label="Select example-org agent-skills record">
+              <rect x="254" y="58" width="158" height="32" rx="2"></rect>
+              <text x="333" y="72" text-anchor="middle" class="node-title">agent-skills</text>
+              <text x="333" y="84" text-anchor="middle" class="node-sub">2026-12-04 · deferred</text>
+            </g>
+          </svg>
+          <p class="lineage-text" id="preview-lineage-text"><code>dep-cruiser v1</code> <span aria-hidden="true">→</span> superseded by <code>dep-cruiser v2</code> (after CI trial)</p>
+        </div>
+
+        <div class="record-cards" role="tablist" aria-label="Sample transfer records">
+          <button type="button" role="tab" class="record-card is-active" aria-selected="true" data-record-id="dep-v1">
+            <span class="record-date">2026-08-30</span>
+            <strong>dependency-cruiser (v1)</strong>
+            <span class="verdict-pill pill-try">Try · Mixed</span>
+          </button>
+          <button type="button" role="tab" class="record-card" aria-selected="false" data-record-id="skills-v1">
+            <span class="record-date">2026-12-04</span>
+            <strong>example-org/agent-skills</strong>
+            <span class="verdict-pill pill-track">Deferred · Track</span>
+          </button>
+          <button type="button" role="tab" class="record-card" aria-selected="false" data-record-id="dep-v2">
+            <span class="record-date">2026-12-06</span>
+            <strong>dependency-cruiser (v2)</strong>
+            <span class="verdict-pill pill-borrow">Adopted · Borrow</span>
+          </button>
+        </div>
+
+        <div class="record-inspector" id="record-inspector" aria-live="polite">
+          <div class="inspector-head">
+            <div>
+              <p class="mini-label" id="insp-id">github-sverweij-dependency-cruiser</p>
+              <h2 class="inspector-title" id="insp-title">dependency-cruiser (initial assessment)</h2>
+            </div>
+            <span class="verdict-pill pill-try" id="insp-badge">Try · Mixed</span>
+          </div>
+          <p class="inspector-evidence" id="insp-evidence"><strong>Evidence:</strong> Pinned commit <code>1f28f44a</code> (<code>README.md</code>, <code>doc/rules-reference.md</code>). Bounded trial scoped to one package-boundary regression fixture.</p>
+          <ul class="inspector-transfers" id="insp-transfers">
+            <li><span class="mini-verdict pill-borrow">Adopted</span> Named <code>from</code>/<code>to</code> boundary contract</li>
+            <li><span class="mini-verdict pill-try">Try</span> Single CI boundary rule vs. ESLint baseline</li>
+            <li><span class="mini-verdict pill-reject">Rejected</span> Architecture diagrams as canonical truth</li>
+          </ul>
+          <div class="inspector-cmd">
+            <code id="insp-cmd">python3 skills/yoinker/scripts/record.py timeline --format html skills/yoinker/schemas/examples/assessment.md</code>
+            <button type="button" class="copy-mini" data-copy-target="insp-cmd">Copy</button>
+          </div>
+        </div>
       </aside>
     </section>
 
     <section class="proof-strip" aria-label="Release facts">
-      <span><strong>One skill</strong> · no service</span>
+      <span><strong>Zero dependencies</strong> · stdlib CLI</span>
       <span><strong>Codex + Claude Code</strong></span>
       <span><strong>MIT licensed</strong></span>
       <a href="https://github.com/lavallee/yoinker/releases/tag/v0.5.0"><strong>v0.5.0</strong> · release notes <span aria-hidden="true">↗</span></a>
@@ -126,6 +217,53 @@
       </div>
     </section>
 
+    <section class="compare" id="compare" aria-labelledby="compare-heading">
+      <div class="section-intro">
+        <p class="section-label">Honest trade-offs</p>
+        <h2 id="compare-heading">Use the right tool for the decision.</h2>
+        <p>Yoinker is built for external artifact evaluation and mechanism transfer—not every architectural note needs its schema or agent workflow.</p>
+      </div>
+
+      <div class="table-wrap">
+        <table class="compare-table">
+          <thead>
+            <tr>
+              <th scope="col">Tool</th>
+              <th scope="col">Core mechanism</th>
+              <th scope="col">Best used when</th>
+              <th scope="col">When to choose it instead</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr class="is-highlight">
+              <th scope="row"><strong>Yoinker</strong> <code>v0.5.0</code></th>
+              <td>Agent Skill + stdlib <code>record.py</code>; pins source SHA, splits mechanisms into <code>borrow/try/track/reject</code>, mirrors <code>transfers</code> in YAML head, tracks <code>supersedes</code> &amp; reopen triggers.</td>
+              <td>Evaluating external repos, papers, or tools before adopting, and keeping auditable transfer lineage with your codebase.</td>
+              <td>Skip Yoinker when the decision is purely internal architecture with no external artifact to pin or decompose.</td>
+            </tr>
+            <tr>
+              <th scope="row"><strong><code>adr-tools</code></strong></th>
+              <td>Minimal shell CLI for numbered Architecture Decision Records (<code>adr new</code>, <code>adr link</code>, Graphviz graph).</td>
+              <td>Engineering teams recording internal architectural choices in Git with zero agent involvement.</td>
+              <td>Choose <code>adr-tools</code> when you want a fast, battle-tested shell workflow for internal ADRs rather than external evidence-to-transfer review.</td>
+            </tr>
+            <tr>
+              <th scope="row"><strong>MADR</strong></th>
+              <td>Human-authored Markdown templates emphasizing context, decision drivers, considered options, and pros/cons.</td>
+              <td>Cross-functional design reviews where humans weigh several internal alternatives in pull requests.</td>
+              <td>Choose MADR when your primary need is a readable human template for committee trade-offs without a CLI validator or machine-readable head.</td>
+            </tr>
+            <tr>
+              <th scope="row"><strong>Raw Markdown Notes</strong></th>
+              <td>Unstructured prose in <code>docs/</code>, issues, or a personal scratchpad.</td>
+              <td>Fast, ephemeral exploration or one-off notes that do not need schema validation or follow-up tracking.</td>
+              <td>Choose raw Markdown when speed beats structure and you never need automated reopen checks, transfer routing, or lineage graphs.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
     <section class="install" id="install" aria-labelledby="install-heading">
       <div class="install-intro">
         <p class="section-label">Install</p>
@@ -163,7 +301,8 @@ codex plugin add yoinker@lyra-forge</code></pre>
       </div>
 
       <p class="inspect-first">Prefer to inspect before installing?
-        <a href="https://github.com/lavallee/yoinker/blob/main/skills/yoinker/SKILL.md">Read the entire skill <span aria-hidden="true">↗</span></a>
+        <a href="https://github.com/lavallee/yoinker/blob/main/skills/yoinker/SKILL.md">Read the entire skill <span aria-hidden="true">↗</span></a>,
+        <a href="https://raw.githubusercontent.com/lavallee/yoinker/main/llms.txt">read llms.txt <span aria-hidden="true">↗</span></a>,
         or <a href="https://github.com/lavallee/yoinker">browse the repository <span aria-hidden="true">↗</span></a>.
       </p>
     </section>
@@ -202,8 +341,8 @@ codex plugin add yoinker@lyra-forge</code></pre>
         </li>
         <li>
           <span>03</span>
-          <div><h3>Decide</h3><p>Judge each mechanism as borrow, try, track, or reject. Name the evidence
-            and what would reverse the call.</p></div>
+          <div><h3>Decide</h3><p>Judge each mechanism as borrow, try, track, or reject. Name the evidence,
+            record <code>supersedes</code> lineage, and state what would reverse the call.</p></div>
         </li>
       </ol>
     </section>
@@ -229,12 +368,11 @@ codex plugin add yoinker@lyra-forge</code></pre>
 
     <section class="status" aria-labelledby="status-heading">
       <div>
-        <p class="section-label">Release status</p>
+        <p class="section-label">Release status · v0.5.0</p>
         <h2 id="status-heading">Useful now. Honest about what is not proven.</h2>
       </div>
       <div class="status-copy">
-        <p>Version 0.4.0 gives decision records a machine-readable head and adds a lead-record format, both with published schemas. 0.3.0 added decision records kept with the project they concern, earlier-record lookup, and an outcome log. Repository checks, both plugin manifests,
-          marketplace installation, and the public deployment are verified.</p>
+        <p>Version <strong>0.5.0</strong> mirrors per-mechanism Transfer decisions into an additive <code>transfers</code> array in the YAML head (<code>record.py transfers</code>) and renders offline decision timelines with <code>supersedes</code>/<code>relates</code> lineage (<code>record.py timeline --format html|markdown|json</code>). Version 0.4.0 added published JSON Schemas and reopen markers; 0.3.0 added local decision records and outcome logs. Repository checks, both plugin manifests, examples smoke tests, and schema validation pass in CI.</p>
         <p>The held-out behavior comparison is still planned. Availability and a polished example are
           not presented as evidence that the skill improves outcomes.</p>
         <a href="https://github.com/lavallee/yoinker/blob/main/evaluation/protocol.md">Read the evaluation contract <span aria-hidden="true">↗</span></a>
@@ -247,6 +385,7 @@ codex plugin add yoinker@lyra-forge</code></pre>
     <div class="footer-links">
       <a href="https://github.com/lavallee/yoinker">GitHub</a>
       <a href="https://github.com/lavallee/yoinker/releases/tag/v0.5.0">v0.5.0</a>
+      <a href="https://raw.githubusercontent.com/lavallee/yoinker/main/llms.txt">llms.txt</a>
       <a href="https://github.com/lavallee/yoinker/blob/main/LICENSE">MIT</a>
     </div>
     <span>Understand it. Yoink what transfers.</span>
