@@ -1,0 +1,433 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script async src="https://www.googletagmanager.com/gtm.js?id=GTM-5KKW832H"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+</script>
+<title>Yoinker vs. adr-tools vs. MADR vs. Structurizr vs. Raw Markdown Notes</title>
+<meta name="description" content="Answer-first comparison of Yoinker, adr-tools, MADR, Structurizr, and raw Markdown notes: where Yoinker wins, where Yoinker loses, and when to combine them.">
+<link rel="canonical" href="https://lavallee.github.io/yoinker/vs-adr-tools.html">
+<link rel="alternate" type="text/markdown" href="https://raw.githubusercontent.com/lavallee/yoinker/main/llms.txt" title="Yoinker llms.txt">
+<meta property="og:title" content="Yoinker vs. adr-tools vs. MADR vs. Structurizr vs. Raw Markdown Notes">
+<meta property="og:description" content="Honest, answer-first guide to choosing between Yoinker, adr-tools, MADR, Structurizr, and raw Markdown notes for architecture and external-artifact decision records.">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://lavallee.github.io/yoinker/vs-adr-tools.html">
+<meta property="og:site_name" content="Yoinker">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Yoinker vs. adr-tools vs. MADR vs. Structurizr vs. Raw Markdown Notes">
+<meta name="twitter:description" content="Where Yoinker wins (cross-repo evidence-pinned transfer records, JSON Schema validation, supersedes timelines, Claude Code/Codex skill) and where adr-tools, MADR, or Structurizr beat it.">
+<link rel="icon" href="lyra-forge-favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="admiralty-oss.css">
+<script>
+(function () {
+  var saved = null;
+  try { saved = localStorage.getItem('yoinker-theme'); } catch (e) {}
+  var dark = saved ? saved === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
+  if (dark) document.documentElement.setAttribute('data-theme', 'dark');
+})();
+</script>
+<style>
+.cmp-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  font: 500 12.5px/1.4 var(--data);
+  color: var(--mist);
+  margin: 0 0 24px;
+}
+.cmp-meta span {
+  border-right: 1px solid var(--rule-d);
+  padding-right: 14px;
+}
+.cmp-meta span:last-child { border-right: 0; padding-right: 0; }
+.cmp-meta a { color: var(--white); }
+
+.cmp-tldr {
+  background: var(--night);
+  border: 1px solid var(--rule-d);
+  border-left: 3px solid var(--magenta-d);
+  border-radius: 0 var(--radius) var(--radius) 0;
+  padding: 18px 20px;
+  color: var(--white);
+  font-size: 16px;
+  line-height: 1.55;
+}
+.cmp-tldr strong { color: var(--white); }
+.cmp-tldr code {
+  font-size: 0.88em;
+  background: var(--watch);
+  padding: 1px 6px;
+  border-radius: 3px;
+  color: var(--white);
+}
+
+.cmp-verdict-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+}
+.cmp-verdict-box {
+  background: var(--surface);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius);
+  padding: 20px 22px;
+}
+.cmp-verdict-win { border-top: 3px solid var(--stbd); }
+.cmp-verdict-lose { border-top: 3px solid var(--port); }
+.cmp-verdict-box h3 {
+  font: 400 24px/1.2 var(--display);
+  margin: 0 0 12px;
+}
+.cmp-verdict-box ul {
+  margin: 0;
+  padding-left: 18px;
+}
+.cmp-verdict-box li {
+  margin-bottom: 10px;
+  color: var(--muted);
+}
+.cmp-verdict-box li:last-child { margin-bottom: 0; }
+.cmp-verdict-box strong { color: var(--ink); }
+
+.adm-section p code,
+.adm-section li code,
+.adm-table code {
+  font-size: 0.88em;
+  background: var(--surface-tint);
+  padding: 1px 5px;
+  border-radius: 3px;
+  color: var(--ink);
+}
+
+.cmp-pill-win {
+  display: inline-block;
+  font: 600 11.5px/1.3 var(--data);
+  padding: 2px 7px;
+  border-radius: 3px;
+  background: var(--surface-tint);
+  color: var(--ink);
+  border-bottom: 2px dotted var(--stbd);
+}
+.cmp-pill-lose {
+  display: inline-block;
+  font: 600 11.5px/1.3 var(--data);
+  padding: 2px 7px;
+  border-radius: 3px;
+  background: var(--surface-tint);
+  color: var(--ink);
+  border-bottom: 2px solid var(--port);
+}
+
+.cmp-pre {
+  background: var(--night);
+  color: var(--white);
+  border: 1px solid var(--rule-d);
+  border-radius: var(--radius);
+  padding: 14px 16px;
+  overflow-x: auto;
+  font: 400 13px/1.55 var(--data);
+  margin: 14px 0 0;
+}
+
+@media (max-width: 720px) {
+  .cmp-verdict-grid { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body id="top">
+
+<header class="adm-hero-band">
+  <div class="adm-wrap">
+    <nav class="adm-nav" aria-label="Primary">
+      <a class="adm-brand" href="index.html">
+        <img src="lyra-forge-favicon.svg" alt="" width="24" height="24">
+        <span class="adm-brand-name">yoinker</span>
+        <span class="adm-ver">v0.5.0</span>
+      </a>
+      <div class="adm-nav-links">
+        <a href="index.html">Overview</a>
+        <a href="index.html#example">Example</a>
+        <a href="vs-adr-tools.html" aria-current="page">vs adr-tools</a>
+        <a href="index.html#install">Install</a>
+        <a href="https://raw.githubusercontent.com/lavallee/yoinker/main/llms.txt">llms.txt</a>
+        <a href="https://github.com/lavallee/yoinker">GitHub</a>
+        <button type="button" class="adm-theme-btn" id="theme-toggle" aria-label="Toggle color theme">Dark</button>
+      </div>
+    </nav>
+
+    <div class="adm-hero">
+      <p class="adm-eyebrow">Answer-First Comparison · Yoinker v0.5.0 · MIT</p>
+      <h1>Yoinker vs. <code>adr-tools</code> vs. MADR vs. Structurizr vs. Raw Markdown Notes</h1>
+      <p class="adm-lede">Architecture decision logs, C4 diagramming tools, and external-artifact transfer records solve different problems. Pick the lightest tool that matches your actual decision workflow.</p>
+
+      <div class="cmp-meta">
+        <span>Updated for Yoinker v0.5.0</span>
+        <span>Zero dependencies (Python stdlib)</span>
+        <span>JSON Schema draft 2020-12</span>
+        <span><a href="index.html#timeline-preview">Try the Interactive Timeline →</a></span>
+      </div>
+
+      <div class="cmp-tldr" role="region" aria-label="Short answer">
+        <strong>Short answer:</strong> Pick <code>adr-tools</code> or <strong>MADR</strong> for a lightweight, single-repo architectural decision log written by humans. Pick <strong>Structurizr</strong> when you need C4 system-context, container, and component architecture diagrams alongside ADRs. Pick <strong>Raw Markdown Notes</strong> for fast, throwaway exploration that never needs schema checks or follow-up. Pick <strong>Yoinker</strong> when you evaluate external repositories, papers, or tools across projects and want evidence-pinned transfer records with JSON Schema validation, <code>supersedes</code>/<code>relates</code> decision timelines, and native Claude Code / Codex skill integration.
+      </div>
+    </div>
+  </div>
+</header>
+
+<main class="adm-main">
+  <div class="adm-wrap">
+
+    <section class="adm-section" id="tradeoffs" aria-labelledby="tradeoffs-title">
+      <h2 id="tradeoffs-title">Where Yoinker loses — and where Yoinker wins</h2>
+      <p class="adm-section-lead">Yoinker is purpose-built for cross-repo external-artifact evaluation and mechanism transfer. It is not a drop-in replacement for internal ADR suites or C4 diagramming platforms.</p>
+
+      <div class="cmp-verdict-grid">
+        <div class="cmp-verdict-box cmp-verdict-lose">
+          <h3>Where Yoinker loses</h3>
+          <ul>
+            <li><strong>Lightweight single-repo architectural decision log → <code>adr-tools</code> / MADR:</strong> If your team is recording internal design choices inside one repository ("use Postgres instead of DynamoDB"), <code>adr-tools</code> (<code>adr new</code>) or MADR templates give you numbered ADRs with zero agent workflow, zero schema ceremony, and decades of team familiarity.</li>
+            <li><strong>C4 architecture diagrams → Structurizr:</strong> Yoinker does not model software systems, containers, components, or deployment topology. If you need C4 diagrams-as-code rendered alongside ADRs, Structurizr DSL and Structurizr Lite are built for that job.</li>
+            <li><strong>Ephemeral one-off exploration → Raw Markdown Notes:</strong> If you are jotting down a quick spike that will never be revisited, pinned to an upstream commit, or audited in CI, plain Markdown in <code>docs/</code> or an issue beats any structured schema.</li>
+            <li><strong>Committee prose trade-off matrices → MADR:</strong> MADR's structured prose sections (Decision Drivers, Considered Options, Pros &amp; Cons of the Options) are better suited for multi-team RFC reviews where humans debate several internal alternatives in a pull request.</li>
+          </ul>
+        </div>
+
+        <div class="cmp-verdict-box cmp-verdict-win">
+          <h3>Where Yoinker wins</h3>
+          <ul>
+            <li><strong>Cross-repo evidence-pinned transfer records with JSON Schema validation:</strong> Every record pins the upstream commit or version (via read-only <code>git ls-remote</code>), splits an artifact into mechanism-level <code>borrow</code> / <code>try</code> / <code>track</code> / <code>reject</code> verdicts, mirrors them into YAML front matter (<code>record.py transfers</code>), and validates against JSON Schema draft 2020-12 (<code>record.py validate</code>).</li>
+            <li><strong><code>supersedes</code> / <code>relates</code> decision timelines:</strong> <code>record.py timeline --format html|markdown|json</code> compiles your records into a zero-CDN static chronological timeline and Mermaid lineage graph, and <code>record.py reopen</code> flags records automatically when upstream repos move.</li>
+            <li><strong>Claude Code &amp; Codex skill integration:</strong> Ships with dual plugin manifests (<code>/yoinker:yoinker</code> and <code>$yoinker:yoinker</code>) that enforce strict separation of observation, source claims, inference, and unknowns — while never cloning, installing, or executing assessed code.</li>
+            <li><strong>Cross-project recall without polluting public repos:</strong> <code>record.py find</code> searches both project-local and shared per-user stores (<code>$YOINKER_HOME</code> / <code>$XDG_DATA_HOME/yoinker/records</code>) so an assessment done once informs every repository you maintain.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section class="adm-section" id="matrix" aria-labelledby="matrix-title">
+      <h2 id="matrix-title">Side-by-side comparison matrix</h2>
+      <p class="adm-section-lead">Direct architectural comparison across the five approaches engineering teams weigh when tracking technical decisions.</p>
+
+      <div class="adm-table-wrap">
+        <table class="adm-table">
+          <thead>
+            <tr>
+              <th scope="col">Dimension</th>
+              <th scope="col">Yoinker <code>v0.5.0</code></th>
+              <th scope="col"><code>adr-tools</code></th>
+              <th scope="col">MADR</th>
+              <th scope="col">Structurizr</th>
+              <th scope="col">Raw Markdown Notes</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Primary job</td>
+              <td>External artifact evaluation, mechanism transfer verdicts &amp; cross-repo decision lineage</td>
+              <td>Numbered internal ADRs managed from a minimal shell CLI</td>
+              <td>Human-authored Markdown templates for architectural trade-offs</td>
+              <td>C4 architecture diagrams-as-code with bundled ADR &amp; docs support</td>
+              <td>Unstructured freeform notes in Git, wikis, or issues</td>
+            </tr>
+            <tr>
+              <td>Evidence pinning &amp; schema validation</td>
+              <td><span class="cmp-pill-win">Built-in</span> SHA pinning + JSON Schema draft 2020-12 (<code>record.py validate</code>)</td>
+              <td><span class="cmp-pill-lose">None</span> (plain Markdown sections, no schema validator)</td>
+              <td><span class="cmp-pill-lose">None</span> (optional YAML front matter, manual conventions)</td>
+              <td>DSL compiler validates diagram model; ADRs are freeform Markdown</td>
+              <td><span class="cmp-pill-lose">None</span></td>
+            </tr>
+            <tr>
+              <td>Decision lineage &amp; timelines</td>
+              <td><span class="cmp-pill-win">Built-in</span> <code>supersedes</code>/<code>relates</code> edges + zero-CDN HTML/MD/JSON timeline</td>
+              <td><code>adr link</code> text links + Graphviz DOT graph generation</td>
+              <td>Manual markdown links between numbered files</td>
+              <td>Chronological ADR viewer inside Structurizr workspace</td>
+              <td>Manual links only</td>
+            </tr>
+            <tr>
+              <td>Mechanism-level verdicts</td>
+              <td><span class="cmp-pill-win">Structured</span> <code>borrow</code> / <code>try</code> / <code>track</code> / <code>reject</code> mirrored into YAML <code>transfers</code></td>
+              <td>Whole-decision status (Proposed / Accepted / Superseded)</td>
+              <td>Considered Options + Pros/Cons prose</td>
+              <td>Standard ADR status lifecycle</td>
+              <td>Ad-hoc prose</td>
+            </tr>
+            <tr>
+              <td>C4 architecture diagrams</td>
+              <td><span class="cmp-pill-lose">No</span> (lineage graphs only, not system topology)</td>
+              <td>No (ADR dependency graph only)</td>
+              <td>No</td>
+              <td><span class="cmp-pill-win">Best-in-class</span> C4 model &amp; views from DSL</td>
+              <td>Manual Mermaid or images</td>
+            </tr>
+            <tr>
+              <td>Coding-agent integration</td>
+              <td><span class="cmp-pill-win">Native</span> Claude Code &amp; Codex plugin manifests + static inspection guardrails</td>
+              <td>None (shell CLI only)</td>
+              <td>None (templates only)</td>
+              <td>None (DSL/Java/CLI toolchain)</td>
+              <td>Copy/paste into prompts</td>
+            </tr>
+            <tr>
+              <td>Cross-repo recall &amp; reopen triggers</td>
+              <td><span class="cmp-pill-win">Built-in</span> <code>record.py find</code> across stores + <code>reopen</code> when upstreams move</td>
+              <td>Single repo directory (<code>doc/adr/</code>)</td>
+              <td>Single repo directory (<code>docs/decisions/</code>)</td>
+              <td>Per-workspace model</td>
+              <td>Manual grep across repos</td>
+            </tr>
+            <tr>
+              <td>Runtime dependencies</td>
+              <td>Python 3 stdlib only (zero packages)</td>
+              <td>POSIX shell + optional Graphviz</td>
+              <td>Zero (plain Markdown files)</td>
+              <td>JVM / Docker / Structurizr CLI</td>
+              <td>Zero</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="adm-section" id="deep-dive" aria-labelledby="deep-dive-title">
+      <h2 id="deep-dive-title">Four concrete differences that matter in practice</h2>
+      <ul class="adm-rows">
+        <li class="adm-row">
+          <div>
+            <h3>01 · Evidence-pinned transfer records with JSON Schema</h3>
+            <span class="cmp-pill-win">Yoinker win</span>
+          </div>
+          <div>
+            <p>Most "should we adopt tool X?" notes rot within months because nobody recorded which commit was inspected or which single mechanism was actually worth borrowing. Yoinker's <code>record.py new</code> pins the upstream SHA via read-only <code>git ls-remote</code>, writes a <code>yoinker.assessment/v1</code> YAML head, mirrors the Markdown <code>## Transfer decisions</code> table into a machine-readable <code>transfers</code> array, and validates everything against the shipped JSON Schema:</p>
+            <pre class="cmp-pre">python3 skills/yoinker/scripts/record.py validate skills/yoinker/schemas/examples/assessment.md
+python3 skills/yoinker/scripts/record.py transfers --write docs/yoinker/dep-cruiser.md</pre>
+          </div>
+        </li>
+        <li class="adm-row">
+          <div>
+            <h3>02 · Static <code>supersedes</code> / <code>relates</code> timelines &amp; reopen checks</h3>
+            <span class="cmp-pill-win">Yoinker win</span>
+          </div>
+          <div>
+            <p>Decisions change after a bounded trial or a new upstream release. Yoinker tracks <code>supersedes</code> and <code>relates</code> edges explicitly and compiles a zero-CDN HTML, Markdown, or JSON timeline offline — plus <code>record.py reopen</code> checks whether pinned upstream repos have moved past your last inspection:</p>
+            <pre class="cmp-pre">python3 skills/yoinker/scripts/record.py set docs/yoinker/dep-v2.md \
+  --disposition borrow --supersedes github-sverweij-dependency-cruiser
+python3 skills/yoinker/scripts/record.py timeline --format html --out timeline.html</pre>
+          </div>
+        </li>
+        <li class="adm-row">
+          <div>
+            <h3>03 · Native Claude Code &amp; Codex skill without running untrusted code</h3>
+            <span class="cmp-pill-win">Yoinker win</span>
+          </div>
+          <div>
+            <p>Install Yoinker once from the Lyra Forge marketplace and invoke <code>/yoinker:yoinker</code> (Claude Code) or <code>$yoinker:yoinker</code> (Codex) directly on any repository URL, paper, or technical question. The skill enforces a strict boundary: it inspects sources statically and never clones, installs, or executes an assessed artifact on your machine.</p>
+          </div>
+        </li>
+        <li class="adm-row">
+          <div>
+            <h3>04 · Pairing Yoinker with <code>adr-tools</code>, MADR, or Structurizr</h3>
+            <span class="cmp-pill-win">Recommended stack</span>
+          </div>
+          <div>
+            <p>These tools complement each other cleanly: keep internal repo-local architecture choices in <code>adr-tools</code> or MADR, draw your C4 system and container topology in Structurizr, and use Yoinker whenever an external repo, library, or paper crosses your desk and you want an evidence-pinned <code>borrow / try / track / reject</code> record that travels across your estate.</p>
+          </div>
+        </li>
+      </ul>
+    </section>
+
+    <section class="adm-section" id="checklist" aria-labelledby="checklist-title">
+      <h2 id="checklist-title">30-second decision rule</h2>
+      <ul class="adm-rows">
+        <li class="adm-row">
+          <h3>Choose <code>adr-tools</code> or MADR if…</h3>
+          <p>You want a lightweight, single-repo architectural decision log for internal design choices with zero agent tooling and minimal ceremony.</p>
+        </li>
+        <li class="adm-row">
+          <h3>Choose Structurizr if…</h3>
+          <p>Your primary goal is C4 architecture diagrams-as-code (Context, Container, Component, Deployment views) paired with workspace documentation.</p>
+        </li>
+        <li class="adm-row">
+          <h3>Choose Raw Markdown Notes if…</h3>
+          <p>You are doing a fast, throwaway exploration and will never need schema validation, upstream SHA pinning, or automated reopen triggers.</p>
+        </li>
+        <li class="adm-row">
+          <h3>Choose Yoinker if…</h3>
+          <p>You evaluate external tools, repos, or papers across multiple projects and want JSON-Schema-validated transfer records, <code>supersedes</code>/<code>relates</code> timelines, and Claude Code / Codex skill integration.</p>
+        </li>
+      </ul>
+
+      <div class="adm-source">
+        <strong>See Yoinker in action:</strong> Explore the <a href="index.html#timeline-preview">Interactive Decision Timeline &amp; Supersedes Preview</a>, inspect the <a href="index.html#example">worked dependency-cruiser example</a>, or read <a href="https://raw.githubusercontent.com/lavallee/yoinker/main/llms.txt">llms.txt</a> for the full CLI and schema surface.
+      </div>
+    </section>
+
+  </div>
+</main>
+
+<footer class="adm-footer">
+  <div class="adm-wrap">
+    <div class="adm-footer-top">
+      <a class="adm-footer-brand" href="https://lyra-forge.com">
+        <img src="lyra-forge-favicon.svg" alt="" width="22" height="22">
+        <span>Lyra Forge OSS</span>
+      </a>
+      <div class="adm-nav-links">
+        <a href="https://lyra-forge.com">lyra-forge.com</a>
+        <a href="https://lavallee.github.io/">lavallee.github.io</a>
+        <a href="https://github.com/lavallee/yoinker">GitHub</a>
+        <a href="https://raw.githubusercontent.com/lavallee/yoinker/main/llms.txt">llms.txt</a>
+      </div>
+    </div>
+    <ul class="adm-siblings" aria-label="Lyra Forge OSS tools">
+      <li><a href="https://lavallee.github.io/somm/">somm</a></li>
+      <li><a href="https://lavallee.github.io/milton/">milton</a></li>
+      <li><a href="https://lavallee.github.io/vizier/">vizier</a></li>
+      <li><a href="https://lavallee.github.io/artoo/">artoo</a></li>
+      <li><a href="https://lavallee.github.io/daymark/">daymark</a></li>
+      <li><a href="https://lavallee.github.io/spindle/">spindle</a></li>
+      <li><a href="https://lavallee.github.io/toucan/">toucan</a></li>
+      <li><a href="https://lavallee.github.io/flip/">flip</a></li>
+      <li><a href="https://lavallee.github.io/yoinker/" aria-current="page">yoinker</a></li>
+      <li><a href="https://lavallee.github.io/leyline/">leyline</a></li>
+    </ul>
+    <div class="adm-footer-meta">
+      <span>Yoinker v0.5.0 · Understand it. Yoink what transfers. · MIT Licensed</span>
+      <span>
+        <a href="index.html">Overview</a> ·
+        <a href="https://github.com/lavallee/yoinker/releases/tag/v0.5.0">Release notes</a> ·
+        <a href="https://github.com/lavallee/yoinker/blob/main/evaluation/protocol.md">Evaluation contract</a> ·
+        <a href="https://github.com/lavallee/yoinker/blob/main/LICENSE">MIT</a>
+      </span>
+    </div>
+  </div>
+</footer>
+
+<script>
+(function () {
+  var themeBtn = document.getElementById('theme-toggle');
+  function syncThemeLabel() {
+    if (!themeBtn) return;
+    var isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+    themeBtn.textContent = isDark ? 'Light' : 'Dark';
+  }
+  if (themeBtn) {
+    themeBtn.addEventListener('click', function () {
+      var isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+      var next = isDark ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-theme', next);
+      try { localStorage.setItem('yoinker-theme', next); } catch (e) {}
+      syncThemeLabel();
+    });
+    syncThemeLabel();
+  }
+})();
+</script>
+</body>
+</html>
