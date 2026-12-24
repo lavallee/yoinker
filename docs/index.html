@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Yoinker v0.5.0 is an evidence-first Agent Skill that explains unfamiliar tools, splits mechanisms into borrow/try/track/reject verdicts, and tracks supersedes decision lineage.">
+  <meta name="description" content="Yoinker v0.6.0 is an evidence-first Agent Skill that explains unfamiliar tools, splits mechanisms into borrow/try/track/reject verdicts, and tracks supersedes decision lineage.">
   <link rel="canonical" href="https://lavallee.github.io/yoinker/">
   <link rel="alternate" type="text/markdown" href="https://raw.githubusercontent.com/lavallee/yoinker/main/llms.txt" title="Yoinker llms.txt">
   <meta property="og:title" content="Yoinker · Understand it. Yoink what transfers.">
@@ -34,7 +34,7 @@
         <a class="adm-brand" href="#top" aria-label="Yoinker home">
           <img src="lyra-forge-favicon.svg" alt="" width="24" height="24">
           <span class="adm-brand-name">yoinker</span>
-          <span class="adm-ver">v0.5.0</span>
+          <span class="adm-ver">v0.6.0</span>
         </a>
         <nav class="adm-nav-links" aria-label="Primary navigation">
           <a href="#example">Example</a>
@@ -69,7 +69,7 @@
           </div>
           <a class="adm-btn-primary" href="#install">Install Yoinker →</a>
           <a class="adm-btn-ghost" href="https://github.com/lavallee/yoinker">GitHub</a>
-          <a class="adm-btn-ghost" href="https://github.com/lavallee/yoinker/releases/tag/v0.5.0">v0.5.0</a>
+          <a class="adm-btn-ghost" href="https://github.com/lavallee/yoinker/releases/tag/v0.6.0">v0.6.0</a>
           <a class="adm-btn-ghost" href="https://raw.githubusercontent.com/lavallee/yoinker/main/llms.txt">llms.txt</a>
         </div>
         <p class="cmd-hint" id="hero-cmd-hint">Invoke inside Claude Code after plugin install</p>
@@ -233,7 +233,7 @@
             </thead>
             <tbody>
               <tr>
-                <td><strong>Yoinker</strong> <code>v0.5.0</code></td>
+                <td><strong>Yoinker</strong> <code>v0.6.0</code></td>
                 <td>Agent Skill + stdlib <code>record.py</code>; pins source SHA, splits mechanisms into <code>borrow/try/track/reject</code>, mirrors <code>transfers</code> in YAML head, tracks <code>supersedes</code> &amp; reopen triggers.</td>
                 <td>Evaluating external repos, papers, or tools before adopting, and keeping auditable transfer lineage with your codebase.</td>
                 <td>Skip Yoinker when the decision is purely internal architecture with no external artifact to pin or decompose.</td>
@@ -358,8 +358,8 @@ codex plugin add yoinker@lyra-forge</code></pre>
         </div>
 
         <div class="adm-source" style="margin-top: 32px;">
-          <strong>Release status (v0.5.0) — honest about what is not proven:</strong>
-          Version <code>0.5.0</code> mirrors per-mechanism Transfer decisions into an additive <code>transfers</code> array in the YAML head (<code>record.py transfers</code>) and renders offline decision timelines with <code>supersedes</code>/<code>relates</code> lineage (<code>record.py timeline --format html|markdown|json</code>). Repository checks, both plugin manifests, examples smoke tests, and schema validation pass in CI. The held-out behavior comparison is still planned; availability and a polished example are not presented as evidence that the skill improves outcomes.
+          <strong>Release status (v0.6.0) — honest about what is not proven:</strong>
+          Version <code>0.6.0</code> adds a guide to crediting the sources a project borrowed from, and a scan that lists ones its README does not name (<code>credits.py</code>). Version <code>0.5.0</code> mirrors per-mechanism Transfer decisions into an additive <code>transfers</code> array in the YAML head (<code>record.py transfers</code>) and renders offline decision timelines with <code>supersedes</code>/<code>relates</code> lineage (<code>record.py timeline --format html|markdown|json</code>). Repository checks, both plugin manifests, examples smoke tests, and schema validation pass in CI. The held-out behavior comparison is still planned; availability and a polished example are not presented as evidence that the skill improves outcomes.
           <a href="https://github.com/lavallee/yoinker/blob/main/evaluation/protocol.md">Read the evaluation contract →</a>
         </div>
       </div>
@@ -393,9 +393,9 @@ codex plugin add yoinker@lyra-forge</code></pre>
         <li><a href="https://lavallee.github.io/leyline/">leyline</a></li>
       </ul>
       <div class="adm-footer-meta">
-        <span>Yoinker v0.5.0 · Understand it. Yoink what transfers. · MIT Licensed</span>
+        <span>Yoinker v0.6.0 · Understand it. Yoink what transfers. · MIT Licensed</span>
         <span>
-          <a href="https://github.com/lavallee/yoinker/releases/tag/v0.5.0">Release notes</a> ·
+          <a href="https://github.com/lavallee/yoinker/releases/tag/v0.6.0">Release notes</a> ·
           <a href="https://github.com/lavallee/yoinker/blob/main/evaluation/protocol.md">Evaluation contract</a> ·
           <a href="https://github.com/lavallee/yoinker/blob/main/LICENSE">MIT</a>
         </span>

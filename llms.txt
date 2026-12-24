@@ -1,4 +1,4 @@
-# yoinker (v0.5.0)
+# yoinker (v0.6.0)
 
 > An Agent Skill for explaining unfamiliar tools and ideas, testing whether their mechanisms transfer
 > to a specific situation, and deciding what to borrow, try, track, or reject.
@@ -19,7 +19,7 @@
 
 Run with `python3 skills/yoinker/scripts/record.py <command>` (never clones, installs, or executes assessed artifacts):
 
-- `--version` / `-V`: print helper version (`0.5.0`).
+- `--version` / `-V`: print helper version (`0.6.0`).
 - `where [--project DIR] [--dir DIR] [--shared]`: print where decision records live.
 - `find <query> [--project DIR] [--shared]`: look up an earlier record across the current project, per-user store, and cross-project index.
 - `new <source> [--title TITLE] [--no-pin] [--project DIR] [--shared]`: open one stable Markdown record with `yoinker.assessment/v1` YAML front matter.
@@ -45,8 +45,10 @@ Run with `python3 skills/yoinker/scripts/record.py <command>` (never clones, ins
 - [skills/yoinker/references/assess-an-artifact.md](skills/yoinker/references/assess-an-artifact.md): Evidence-to-local-transfer procedure for a specific candidate.
 - [skills/yoinker/references/answer-an-open-question.md](skills/yoinker/references/answer-an-open-question.md): Source-grounded explanation and comparison procedure.
 - [skills/yoinker/references/adopt-what-was-decided.md](skills/yoinker/references/adopt-what-was-decided.md): Carrying out an assessment's decisions once implementation is authorized.
+- [skills/yoinker/references/credit-your-sources.md](skills/yoinker/references/credit-your-sources.md): Whom a project owes for ideas, code or data, and how its README says so.
 - [skills/yoinker/references/keep-a-record.md](skills/yoinker/references/keep-a-record.md): Where a decision record goes, how to find earlier ones, and how outcomes are logged.
 - [skills/yoinker/scripts/record.py](skills/yoinker/scripts/record.py): Dependency-free record helper CLI.
+- [skills/yoinker/scripts/credits.py](skills/yoinker/scripts/credits.py): `credits.py PATH [--strict] [--ignore NAME] [--json]` lists sources named beside a borrowing phrase that no credit file names. Reads only.
 - [skills/yoinker/templates/decision-brief.md](skills/yoinker/templates/decision-brief.md): Optional inspectable decision artifact.
 
 ## Schemas & Runnable Examples

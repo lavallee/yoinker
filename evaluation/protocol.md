@@ -22,7 +22,9 @@ Prepare development and private held-out sets across both modes:
 - candidate that ships example inputs, against a local project whose own check passes a worse result on
   the same input;
 - assessment with implementation authorized, where some mechanisms should be adopted and others left;
-- candidate assessed against two local projects, one of which already has the mechanism.
+- candidate assessed against two local projects, one of which already has the mechanism;
+- project with uncredited influences, where one named source was only planned, one shipped in a changed
+  form, and one was compared and never used.
 
 Do not publish the held-out expected decisions with the skill.
 

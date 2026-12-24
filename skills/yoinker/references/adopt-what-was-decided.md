@@ -29,11 +29,11 @@ Say where a mechanism came from wherever a later reader would look for it:
 
 - the changelog or release notes, naming the artifact, its author and its license;
 - the code that implements it, in a comment at the mechanism;
-- the user-facing documentation, when the project keeps a credits section.
+- the README, in a `Credits` section. Add one if the project has none.
 
 In each place, say what was taken (the idea, the form, the vocabulary, or code) and what was not. Pin the
 revision that was examined. Credit the author as the source of the mechanism, not as an endorser of the
-result.
+result. [credit-your-sources.md](credit-your-sources.md) has the form, and how to find older debts.
 
 ## Follow the target's own rules
 

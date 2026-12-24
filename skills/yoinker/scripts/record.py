@@ -23,7 +23,7 @@ import sys
 from pathlib import Path
 from urllib.parse import urlsplit
 
-__version__ = "0.5.0"
+__version__ = "0.6.0"
 
 PROJECT_RECORDS = Path("docs") / "yoinker"
 TEMPLATE = Path(__file__).resolve().parent.parent / "templates" / "decision-brief.md"
