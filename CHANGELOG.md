@@ -4,6 +4,23 @@ All notable changes to Yoinker will be documented here. Versions follow semantic
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-24
+
+### Added
+
+- `references/credit-your-sources.md`: how to decide whether a project owes a source, find debts that were
+  never written where readers look, and state them in a README `Credits` section. Adoption now ends there.
+- `scripts/credits.py PATH [--strict] [--ignore NAME] [--json]`: lists sources named beside a phrase such as
+  "adapted from" that no README, CREDITS, INFLUENCES or NOTICE file names. Standard library only; it reads
+  files and changes nothing.
+
+### Evidence
+
+- The scan was tuned and checked on the same ten public repositories, all with known debts, so this is not a
+  held-out result. It listed at least one known debt in four (eno, cub, artoo, somm), including one a manual
+  search had missed. It listed none in the other six, whose debts were worded without a borrowing phrase or
+  already named in the README. The reference therefore treats the scan as the first of four steps.
+
 ## [0.5.0] - 2026-12-06
 
 ### Added

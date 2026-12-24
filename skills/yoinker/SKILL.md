@@ -1,6 +1,6 @@
 ---
 name: yoinker
-description: Turn a specific external artifact or an open technical or product question into a source-grounded explanation and, when local context is available, a bounded adoption decision. Use when asked whether something would help a project, how to think about adopting it, what a tool or technique does, or how approaches compare, and when asked to adopt what an assessment supports. Do not use for simple factual lookups or for implementation with no external candidate or question to assess.
+description: Turn a specific external artifact or an open technical or product question into a source-grounded explanation and, when local context is available, a bounded adoption decision. Use when asked whether something would help a project, how to think about adopting it, what a tool or technique does, or how approaches compare, when asked to adopt what an assessment supports, and when asked which outside sources a project should credit for ideas, code or data. Do not use for simple factual lookups or for implementation with no external candidate or question to assess.
 ---
 
 # Yoinker
@@ -20,6 +20,8 @@ what the assessment supports.
   produce two disconnected reports.
 - When the user has authorized implementation, finish the assessment, then read
   [references/adopt-what-was-decided.md](references/adopt-what-was-decided.md).
+- When the user asks whom a project should credit, or a release is being prepared, read
+  [references/credit-your-sources.md](references/credit-your-sources.md).
 
 ## Shared standards
 

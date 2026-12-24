@@ -133,9 +133,13 @@ intact. It does not mean copying code or content without rights.
   explanation and comparison mode.
 - [`references/adopt-what-was-decided.md`](skills/yoinker/references/adopt-what-was-decided.md) — carrying
   out an assessment's decisions once implementation is authorized.
+- [`references/credit-your-sources.md`](skills/yoinker/references/credit-your-sources.md) — who a project
+  owes, and how to say so in its README.
 - [`references/keep-a-record.md`](skills/yoinker/references/keep-a-record.md) — where records go, how
   earlier ones are found, and how outcomes are logged.
 - [`scripts/record.py`](skills/yoinker/scripts/record.py) — the record helper.
+- [`scripts/credits.py`](skills/yoinker/scripts/credits.py) — lists sources a repository names as an
+  influence but does not credit in its README. Candidates to read, not verdicts.
 - [`schemas/`](skills/yoinker/schemas/) — JSON Schemas for the record head and for lead records, with
   examples. `record.py validate` checks files against them without third-party packages.
 - [`templates/decision-brief.md`](skills/yoinker/templates/decision-brief.md) — an optional durable
@@ -145,7 +149,7 @@ intact. It does not mean copying code or content without rights.
 
 ## Status
 
-Version **0.5.0** mirrors Transfer decisions into an additive `transfers` array in the record head (`record.py transfers`). Version **0.4.0** gives each decision record a machine-readable head (source pin, package digest,
+Version **0.6.0** adds a guide to crediting the sources a project borrowed from, and a scan for uncredited ones (`credits.py`). Version **0.5.0** mirrors Transfer decisions into an additive `transfers` array in the record head (`record.py transfers`). Version **0.4.0** gives each decision record a machine-readable head (source pin, package digest,
 disposition including `set-aside`, reopen condition and markers, linked leads) and publishes two JSON
 Schemas: the assessment record and the lead record. 0.3.0 added decision records, earlier-record lookup,
 and an outcome log to the 0.2.0 skill,

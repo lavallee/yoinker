@@ -17,5 +17,7 @@ jobs:
         run: python3 scripts/check_repo.py
       - name: Test the record helper
         run: python3 scripts/test_record.py
+      - name: Test the credit scan
+        run: python3 scripts/test_credits.py
       - name: Run examples smoke test
         run: bash examples/smoke.sh
