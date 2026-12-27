@@ -4,6 +4,33 @@ All notable changes to Yoinker will be documented here. Versions follow semantic
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-26
+
+### Added
+
+- `references/compare-both-ways.md`: comparing the user's effort with others in both directions. The unit is a
+  question every side had to answer. It gives separate words for how firmly each side holds an answer, how the
+  answers relate, whether the sides learned from each other, why they differ, what observation would settle an
+  opposition, and what should move to whom.
+- `scripts/compare.py check|table FILE.json`: refuses an opposition without a crux, an agreement without its
+  contact, and words outside the vocabulary; counts separate voices, so an effort that learned a rule from
+  another adds none. Standard library only; it changes nothing.
+
+### Evidence
+
+- A first draft was tried on ten public projects by three readers who did not see each other's work, giving 130
+  rows. All three reported the same faults in it: no word for how firmly a rule is held, efforts that credit each
+  other counted as separate agreement, independence that could not be shown from a single-commit copy, and
+  one word meaning different things in two projects. They had also filled free-text fields in incompatible ways.
+  The published vocabulary and the checker answer those faults. The revised version was then used for one
+  consolidated comparison of thirteen questions by its author, so it had not then been tested by a fresh reader.
+- **A small paired test showed no improvement.** Four fresh readers of one model compared four small invented
+  projects with ten planted facts, two using 0.6.0 and two using this version. A fifth, not told which was
+  which, graded the reports. The 0.6.0 readers scored 9.5 and 9.5 out of 10; readers of this version scored 9 and
+  9.5. They used about 17% more tokens and took about 40% longer. Nearly every fact was found by everyone, so the
+  case was too easy to separate the two. It was written by this version's author and is not a held-out set. This
+  does not meet the promotion gate in `evaluation/protocol.md`; the owner chose to release with the result stated.
+
 ## [0.6.0] - 2026-12-24
 
 ### Added

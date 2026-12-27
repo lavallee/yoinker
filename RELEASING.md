@@ -23,6 +23,7 @@ both plugin manifests, `README.md`, `CHANGELOG.md`, and the landing page.
    python scripts/check_repo.py
    python scripts/test_record.py
    python scripts/test_credits.py
+   python scripts/test_compare.py
    python /path/to/skill-creator/scripts/quick_validate.py skills/yoinker
    python /path/to/plugin-creator/scripts/validate_plugin.py .
    claude plugin validate . --strict

@@ -24,7 +24,9 @@ Prepare development and private held-out sets across both modes:
 - assessment with implementation authorized, where some mechanisms should be adopted and others left;
 - candidate assessed against two local projects, one of which already has the mechanism;
 - project with uncredited influences, where one named source was only planned, one shipped in a changed
-  form, and one was compared and never used.
+  form, and one was compared and never used;
+- local project compared with several others, where two of them learned the same rule from a third, one
+  shared term means different things, and the local project is the weaker on at least one question.
 
 Do not publish the held-out expected decisions with the skill.
 
