@@ -15,7 +15,7 @@ python3 skills/yoinker/scripts/record.py validate \
 Expected output:
 
 ```text
-record.py 0.6.0
+record.py 0.7.0
 checked 2, problems 0
 ```
 
