@@ -133,11 +133,15 @@ intact. It does not mean copying code or content without rights.
   explanation and comparison mode.
 - [`references/adopt-what-was-decided.md`](skills/yoinker/references/adopt-what-was-decided.md) — carrying
   out an assessment's decisions once implementation is authorized.
+- [`references/compare-both-ways.md`](skills/yoinker/references/compare-both-ways.md) — where separate efforts
+  agree, conflict, and could help each other.
 - [`references/credit-your-sources.md`](skills/yoinker/references/credit-your-sources.md) — who a project
   owes, and how to say so in its README.
 - [`references/keep-a-record.md`](skills/yoinker/references/keep-a-record.md) — where records go, how
   earlier ones are found, and how outcomes are logged.
 - [`scripts/record.py`](skills/yoinker/scripts/record.py) — the record helper.
+- [`scripts/compare.py`](skills/yoinker/scripts/compare.py) — checks a comparison's vocabulary, counts separate
+  voices, and prints its tables.
 - [`scripts/credits.py`](skills/yoinker/scripts/credits.py) — lists sources a repository names as an
   influence but does not credit in its README. Candidates to read, not verdicts.
 - [`schemas/`](skills/yoinker/schemas/) — JSON Schemas for the record head and for lead records, with

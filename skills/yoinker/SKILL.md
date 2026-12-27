@@ -1,6 +1,6 @@
 ---
 name: yoinker
-description: Turn a specific external artifact or an open technical or product question into a source-grounded explanation and, when local context is available, a bounded adoption decision. Use when asked whether something would help a project, how to think about adopting it, what a tool or technique does, or how approaches compare, when asked to adopt what an assessment supports, and when asked which outside sources a project should credit for ideas, code or data. Do not use for simple factual lookups or for implementation with no external candidate or question to assess.
+description: Turn a specific external artifact or an open technical or product question into a source-grounded explanation and, when local context is available, a bounded adoption decision. Use when asked whether something would help a project, how to think about adopting it, what a tool or technique does, how approaches compare, or where separate efforts agree, conflict and could help each other, when asked to adopt what an assessment supports, and when asked which outside sources a project should credit for ideas, code or data. Do not use for simple factual lookups or for implementation with no external candidate or question to assess.
 ---
 
 # Yoinker
@@ -16,6 +16,9 @@ what the assessment supports.
   and asks whether it helps, read [references/assess-an-artifact.md](references/assess-an-artifact.md).
 - When the user asks what something does, how approaches compare, or what the evidence says, read
   [references/answer-an-open-question.md](references/answer-an-open-question.md).
+- When the user asks how their effort and others relate, where they agree or conflict, what each has that
+  the other lacks, or what they could offer in return, read
+  [references/compare-both-ways.md](references/compare-both-ways.md).
 - If both apply, answer the open question only far enough to support the artifact decision; do not
   produce two disconnected reports.
 - When the user has authorized implementation, finish the assessment, then read

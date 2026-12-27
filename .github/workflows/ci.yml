@@ -19,5 +19,7 @@ jobs:
         run: python3 scripts/test_record.py
       - name: Test the credit scan
         run: python3 scripts/test_credits.py
+      - name: Test the comparison checker
+        run: python3 scripts/test_compare.py
       - name: Run examples smoke test
         run: bash examples/smoke.sh
