@@ -4,6 +4,11 @@ All notable changes to Yoinker will be documented here. Versions follow semantic
 
 ## [Unreleased]
 
+### Changed
+
+- The site uses the shared Lyra Forge header, footer, type and colours on both pages. The repository check covers
+  the version shown in each page's header.
+
 ## [0.7.0] - 2026-12-26
 
 ### Added

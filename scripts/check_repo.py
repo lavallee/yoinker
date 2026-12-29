@@ -24,7 +24,9 @@ REQUIRED = (
     "docs/index.html",
     "docs/style.css",
     "docs/site.js",
-    "docs/favicon.svg",
+    "docs/lf/favicon.svg",
+    "docs/lf/lyra-shell.css",
+    "docs/lf/lyra-shell.js",
     "docs/.nojekyll",
     "evaluation/protocol.md",
     "examples/README.md",
@@ -118,6 +120,13 @@ def check_plugins(errors: list[str]) -> None:
         errors.append("Claude and Codex plugin versions must match")
 
 
+def check_version_badge(errors: list[str]) -> None:
+    version = (ROOT / "VERSION").read_text(encoding="utf-8").strip()
+    for page in sorted((ROOT / "docs").glob("*.html")):
+        if f'<span class="lf-ver">v{version}</span>' not in page.read_text(encoding="utf-8"):
+            errors.append(f"docs/{page.name} header does not show v{version}")
+
+
 def check_site(errors: list[str]) -> None:
     text = (ROOT / "docs/index.html").read_text(encoding="utf-8")
     required_fragments = {
@@ -150,7 +159,7 @@ def check_public_hygiene(errors: list[str]) -> None:
             continue
         if path.resolve() == Path(__file__).resolve():
             continue
-        if path.suffix.lower() in {".png", ".jpg", ".jpeg", ".gif", ".ico"}:
+        if path.suffix.lower() in {".png", ".jpg", ".jpeg", ".gif", ".ico", ".woff2"}:
             continue
         text = path.read_text(encoding="utf-8", errors="replace")
         if match := LOCAL_PATH.search(text):
@@ -189,6 +198,7 @@ def main() -> int:
         check_skill(errors)
     check_version(errors)
     check_plugins(errors)
+    check_version_badge(errors)
     check_site(errors)
     check_links(errors)
     check_public_hygiene(errors)

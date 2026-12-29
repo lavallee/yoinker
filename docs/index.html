@@ -11,11 +11,9 @@
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://lavallee.github.io/yoinker/">
   <meta property="og:site_name" content="Yoinker">
-  <meta name="twitter:card" content="summary">
   <meta name="twitter:title" content="Yoinker · Understand it. Yoink what transfers.">
   <meta name="twitter:description" content="Evidence-first Agent Skill for Claude Code & Codex: inspect tools, record mechanism verdicts, and render supersedes lineage offline.">
   <title>Yoinker · Understand it. Yoink what transfers.</title>
-  <link rel="icon" href="lyra-forge-favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="admiralty-oss.css">
   <link rel="stylesheet" href="style.css">
   <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-5KKW832H"></script>
@@ -24,32 +22,40 @@
     function gtag(){dataLayer.push(arguments);}
     gtag('js', new Date());
   </script>
+<!-- lf:head -->
+<link rel="icon" type="image/svg+xml" href="lf/favicon.svg">
+<meta property="og:image" content="https://lavallee.github.io/yoinker/lf/card.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://lavallee.github.io/yoinker/lf/card.png">
+<link rel="stylesheet" href="lf/lyra-shell.css">
+<script src="lf/lyra-shell.js"></script>
+<!-- /lf:head -->
 </head>
 <body>
+<!-- lf:header -->
+<header class="lf-bar">
+  <div class="lf-wrap">
+   <nav class="lf-nav" aria-label="Primary">
+    <div class="lf-id"><a class="lf-brand" href="index.html"><img src="lf/mark.svg" alt="" width="25" height="34"><span class="lf-name">yoinker</span></a> <span class="lf-ver">v0.7.0</span></div>
+    <div class="lf-links">
+      <a href="index.html#install">Quickstart</a>
+      <a href="index.html#example">Demo</a>
+      <a href="vs-adr-tools.html">Compare</a>
+      <a href="https://github.com/lavallee/yoinker">GitHub</a>
+    </div>
+    <button type="button" class="lf-theme" aria-label="Switch between light and dark">Dark</button>
+   </nav>
+  </div>
+</header>
+<!-- /lf:header -->
   <a class="skip-link" href="#main">Skip to content</a>
 
   <div class="adm-hero-band" id="top">
     <div class="adm-wrap">
-      <header class="adm-nav">
-        <a class="adm-brand" href="#top" aria-label="Yoinker home">
-          <img src="lyra-forge-favicon.svg" alt="" width="24" height="24">
-          <span class="adm-brand-name">yoinker</span>
-          <span class="adm-ver">v0.7.0</span>
-        </a>
-        <nav class="adm-nav-links" aria-label="Primary navigation">
-          <a href="#example">Example</a>
-          <a href="#compare">Compare</a>
-          <a href="vs-adr-tools.html">vs adr-tools</a>
-          <a href="#install">Install</a>
-          <a href="#method">How it works</a>
-          <a href="https://raw.githubusercontent.com/lavallee/yoinker/main/llms.txt">llms.txt</a>
-          <a href="https://github.com/lavallee/yoinker">GitHub</a>
-          <button class="adm-theme-btn" type="button" id="theme-toggle" aria-label="Toggle color theme" title="Toggle light/dark theme">Dark</button>
-        </nav>
-      </header>
 
       <div class="adm-hero" aria-labelledby="hero-heading">
-        <p class="adm-eyebrow">Evidence-first Agent Skill · Zero dependencies · Codex + Claude Code · MIT</p>
         <h1 id="hero-heading">Understand it. Yoink what transfers.</h1>
         <p class="adm-lede">
           Give your agent a repository, paper, or open question. Get back what the evidence supports, per-mechanism <strong>borrow / try / track / reject</strong> verdicts, and a versioned decision record with <code>supersedes</code> lineage.
@@ -67,10 +73,8 @@
             <code id="hero-cmd">/yoinker:yoinker</code>
             <button class="adm-copy-btn" type="button" id="hero-cmd-copy" data-copy-target="hero-cmd">Copy</button>
           </div>
-          <a class="adm-btn-primary" href="#install">Install Yoinker →</a>
-          <a class="adm-btn-ghost" href="https://github.com/lavallee/yoinker">GitHub</a>
-          <a class="adm-btn-ghost" href="https://github.com/lavallee/yoinker/releases/tag/v0.7.0">v0.7.0</a>
-          <a class="adm-btn-ghost" href="https://raw.githubusercontent.com/lavallee/yoinker/main/llms.txt">llms.txt</a>
+          <a class="adm-btn-primary" href="#install">Install Yoinker</a>
+          <a class="adm-btn-ghost" href="#example">See a worked example</a>
         </div>
         <p class="cmd-hint" id="hero-cmd-hint">Invoke inside Claude Code after plugin install</p>
 
@@ -366,43 +370,25 @@ codex plugin add yoinker@lyra-forge</code></pre>
     </section>
   </main>
 
-  <footer class="adm-footer">
-    <div class="adm-wrap">
-      <div class="adm-footer-top">
-        <a class="adm-footer-brand" href="https://lyra-forge.com">
-          <img src="lyra-forge-favicon.svg" alt="" width="22" height="22">
-          <span>Lyra Forge OSS</span>
-        </a>
-        <div class="adm-nav-links">
-          <a href="https://lyra-forge.com">lyra-forge.com</a>
-          <a href="https://lavallee.github.io/">lavallee.github.io</a>
-          <a href="https://github.com/lavallee/yoinker">GitHub</a>
-          <a href="https://raw.githubusercontent.com/lavallee/yoinker/main/llms.txt">llms.txt</a>
-        </div>
-      </div>
-      <ul class="adm-siblings" aria-label="Lyra Forge OSS tools">
-        <li><a href="https://lavallee.github.io/somm/">somm</a></li>
-        <li><a href="https://lavallee.github.io/milton/">milton</a></li>
-        <li><a href="https://lavallee.github.io/vizier/">vizier</a></li>
-        <li><a href="https://lavallee.github.io/artoo/">artoo</a></li>
-        <li><a href="https://lavallee.github.io/daymark/">daymark</a></li>
-        <li><a href="https://lavallee.github.io/spindle/">spindle</a></li>
-        <li><a href="https://lavallee.github.io/toucan/">toucan</a></li>
-        <li><a href="https://lavallee.github.io/flip/">flip</a></li>
-        <li><a href="https://lavallee.github.io/yoinker/" aria-current="page">yoinker</a></li>
-        <li><a href="https://lavallee.github.io/leyline/">leyline</a></li>
-      </ul>
-      <div class="adm-footer-meta">
-        <span>Yoinker v0.7.0 · Understand it. Yoink what transfers. · MIT Licensed</span>
-        <span>
-          <a href="https://github.com/lavallee/yoinker/releases/tag/v0.7.0">Release notes</a> ·
-          <a href="https://github.com/lavallee/yoinker/blob/main/evaluation/protocol.md">Evaluation contract</a> ·
-          <a href="https://github.com/lavallee/yoinker/blob/main/LICENSE">MIT</a>
-        </span>
-      </div>
-    </div>
-  </footer>
 
   <script src="site.js"></script>
+<!-- lf:footer -->
+<footer class="lf-foot">
+ <div class="lf-wrap">
+  <div class="lf-foot-top">
+   <a class="lf-brand lf-id" href="https://lyra-forge.com/open-source/"><img src="lf/mark.svg" alt="" width="25" height="34"><span class="lf-name">Lyra Forge open source</span></a>
+   <div class="lf-project"><a href="https://github.com/lavallee/yoinker">Source</a><a href="https://github.com/lavallee/yoinker/blob/main/CHANGELOG.md">Changelog</a><a href="https://raw.githubusercontent.com/lavallee/yoinker/main/llms.txt">llms.txt</a><a href="https://github.com/lavallee/yoinker/blob/main/LICENSE">MIT license</a></div>
+  </div>
+  <nav class="lf-family" aria-label="Lyra Forge open-source tools">
+   <div><h2>Collaborate</h2><ul><li><a href="https://lavallee.github.io/toucan/">toucan</a></li><li><a href="https://lavallee.github.io/leyline/">leyline</a></li><li><a href="https://lavallee.github.io/artoo/">artoo</a></li><li><a href="https://lavallee.github.io/vizier/">vizier</a></li><li><a href="https://lavallee.github.io/des/">des</a></li></ul></div>
+   <div><h2>Research &amp; data</h2><ul><li><a href="https://lavallee.github.io/flip/">flip</a></li><li><a href="https://lavallee.github.io/flip-genealogy/">flip-genealogy</a></li><li><a href="https://kickstand.fyi/">kickstand</a></li></ul></div>
+   <div><h2>Work &amp; knowledge</h2><ul><li><a href="https://lavallee.github.io/daymark/">daymark</a></li><li><a href="https://lavallee.github.io/eno/">eno</a></li></ul></div>
+   <div><h2>Agent skills</h2><ul><li><a href="https://lavallee.github.io/spindle/">spindle</a></li><li><a href="https://lavallee.github.io/yoinker/" aria-current="page">yoinker</a></li></ul></div>
+   <div><h2>Infrastructure</h2><ul><li><a href="https://lavallee.github.io/somm/">somm</a></li><li><a href="https://lavallee.github.io/gipper/">gipper</a></li><li><a href="https://lavallee.github.io/milton/">milton</a></li><li><a href="https://lavallee.github.io/chip/">chip</a></li></ul></div>
+  </nav>
+  <div class="lf-foot-meta"><span>yoinker is made by <a href="https://lavallee.github.io/">Marc Lavallee</a> at <a href="https://lyra-forge.com/">Lyra Forge</a>.</span><a href="https://github.com/lyra-forge/marketplace">Plugins for Claude Code and Codex</a></div>
+ </div>
+</footer>
+<!-- /lf:footer -->
 </body>
 </html>

@@ -18,19 +18,9 @@
 <meta property="og:type" content="article">
 <meta property="og:url" content="https://lavallee.github.io/yoinker/vs-adr-tools.html">
 <meta property="og:site_name" content="Yoinker">
-<meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Yoinker vs. adr-tools vs. MADR vs. Structurizr vs. Raw Markdown Notes">
 <meta name="twitter:description" content="Where Yoinker wins (cross-repo evidence-pinned transfer records, JSON Schema validation, supersedes timelines, Claude Code/Codex skill) and where adr-tools, MADR, or Structurizr beat it.">
-<link rel="icon" href="lyra-forge-favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="admiralty-oss.css">
-<script>
-(function () {
-  var saved = null;
-  try { saved = localStorage.getItem('yoinker-theme'); } catch (e) {}
-  var dark = saved ? saved === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
-  if (dark) document.documentElement.setAttribute('data-theme', 'dark');
-})();
-</script>
 <style>
 .cmp-meta {
   display: flex;
@@ -50,8 +40,7 @@
 .cmp-tldr {
   background: var(--night);
   border: 1px solid var(--rule-d);
-  border-left: 3px solid var(--magenta-d);
-  border-radius: 0 var(--radius) var(--radius) 0;
+  border-radius: var(--radius);
   padding: 18px 20px;
   color: var(--white);
   font-size: 16px;
@@ -77,8 +66,6 @@
   border-radius: var(--radius);
   padding: 20px 22px;
 }
-.cmp-verdict-win { border-top: 3px solid var(--stbd); }
-.cmp-verdict-lose { border-top: 3px solid var(--port); }
 .cmp-verdict-box h3 {
   font: 400 24px/1.2 var(--display);
   margin: 0 0 12px;
@@ -123,6 +110,8 @@
   border-bottom: 2px solid var(--port);
 }
 
+.adm-row > * { min-width: 0; }
+
 .cmp-pre {
   background: var(--night);
   color: var(--white);
@@ -138,30 +127,39 @@
   .cmp-verdict-grid { grid-template-columns: 1fr; }
 }
 </style>
+<!-- lf:head -->
+<link rel="icon" type="image/svg+xml" href="lf/favicon.svg">
+<meta property="og:image" content="https://lavallee.github.io/yoinker/lf/card.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://lavallee.github.io/yoinker/lf/card.png">
+<link rel="stylesheet" href="lf/lyra-shell.css">
+<script src="lf/lyra-shell.js"></script>
+<!-- /lf:head -->
 </head>
 <body id="top">
+<!-- lf:header -->
+<header class="lf-bar">
+  <div class="lf-wrap">
+   <nav class="lf-nav" aria-label="Primary">
+    <div class="lf-id"><a class="lf-brand" href="index.html"><img src="lf/mark.svg" alt="" width="25" height="34"><span class="lf-name">yoinker</span></a> <span class="lf-ver">v0.7.0</span></div>
+    <div class="lf-links">
+      <a href="index.html#install">Quickstart</a>
+      <a href="index.html#example">Demo</a>
+      <a href="vs-adr-tools.html" aria-current="page">Compare</a>
+      <a href="https://github.com/lavallee/yoinker">GitHub</a>
+    </div>
+    <button type="button" class="lf-theme" aria-label="Switch between light and dark">Dark</button>
+   </nav>
+  </div>
+</header>
+<!-- /lf:header -->
 
 <header class="adm-hero-band">
   <div class="adm-wrap">
-    <nav class="adm-nav" aria-label="Primary">
-      <a class="adm-brand" href="index.html">
-        <img src="lyra-forge-favicon.svg" alt="" width="24" height="24">
-        <span class="adm-brand-name">yoinker</span>
-        <span class="adm-ver">v0.7.0</span>
-      </a>
-      <div class="adm-nav-links">
-        <a href="index.html">Overview</a>
-        <a href="index.html#example">Example</a>
-        <a href="vs-adr-tools.html" aria-current="page">vs adr-tools</a>
-        <a href="index.html#install">Install</a>
-        <a href="https://raw.githubusercontent.com/lavallee/yoinker/main/llms.txt">llms.txt</a>
-        <a href="https://github.com/lavallee/yoinker">GitHub</a>
-        <button type="button" class="adm-theme-btn" id="theme-toggle" aria-label="Toggle color theme">Dark</button>
-      </div>
-    </nav>
 
     <div class="adm-hero">
-      <p class="adm-eyebrow">Answer-First Comparison · Yoinker v0.7.0 · MIT</p>
       <h1>Yoinker vs. <code>adr-tools</code> vs. MADR vs. Structurizr vs. Raw Markdown Notes</h1>
       <p class="adm-lede">Architecture decision logs, C4 diagramming tools, and external-artifact transfer records solve different problems. Pick the lightest tool that matches your actual decision workflow.</p>
 
@@ -371,63 +369,28 @@ python3 skills/yoinker/scripts/record.py timeline --format html --out timeline.h
   </div>
 </main>
 
-<footer class="adm-footer">
-  <div class="adm-wrap">
-    <div class="adm-footer-top">
-      <a class="adm-footer-brand" href="https://lyra-forge.com">
-        <img src="lyra-forge-favicon.svg" alt="" width="22" height="22">
-        <span>Lyra Forge OSS</span>
-      </a>
-      <div class="adm-nav-links">
-        <a href="https://lyra-forge.com">lyra-forge.com</a>
-        <a href="https://lavallee.github.io/">lavallee.github.io</a>
-        <a href="https://github.com/lavallee/yoinker">GitHub</a>
-        <a href="https://raw.githubusercontent.com/lavallee/yoinker/main/llms.txt">llms.txt</a>
-      </div>
-    </div>
-    <ul class="adm-siblings" aria-label="Lyra Forge OSS tools">
-      <li><a href="https://lavallee.github.io/somm/">somm</a></li>
-      <li><a href="https://lavallee.github.io/milton/">milton</a></li>
-      <li><a href="https://lavallee.github.io/vizier/">vizier</a></li>
-      <li><a href="https://lavallee.github.io/artoo/">artoo</a></li>
-      <li><a href="https://lavallee.github.io/daymark/">daymark</a></li>
-      <li><a href="https://lavallee.github.io/spindle/">spindle</a></li>
-      <li><a href="https://lavallee.github.io/toucan/">toucan</a></li>
-      <li><a href="https://lavallee.github.io/flip/">flip</a></li>
-      <li><a href="https://lavallee.github.io/yoinker/" aria-current="page">yoinker</a></li>
-      <li><a href="https://lavallee.github.io/leyline/">leyline</a></li>
-    </ul>
-    <div class="adm-footer-meta">
-      <span>Yoinker v0.7.0 · Understand it. Yoink what transfers. · MIT Licensed</span>
-      <span>
-        <a href="index.html">Overview</a> ·
-        <a href="https://github.com/lavallee/yoinker/releases/tag/v0.7.0">Release notes</a> ·
-        <a href="https://github.com/lavallee/yoinker/blob/main/evaluation/protocol.md">Evaluation contract</a> ·
-        <a href="https://github.com/lavallee/yoinker/blob/main/LICENSE">MIT</a>
-      </span>
-    </div>
-  </div>
-</footer>
 
 <script>
 (function () {
-  var themeBtn = document.getElementById('theme-toggle');
-  function syncThemeLabel() {
-    if (!themeBtn) return;
-    var isDark = document.documentElement.getAttribute('data-theme') === 'dark';
-    themeBtn.textContent = isDark ? 'Light' : 'Dark';
-  }
-  if (themeBtn) {
-    themeBtn.addEventListener('click', function () {
-      var isDark = document.documentElement.getAttribute('data-theme') === 'dark';
-      var next = isDark ? 'light' : 'dark';
-      document.documentElement.setAttribute('data-theme', next);
-      try { localStorage.setItem('yoinker-theme', next); } catch (e) {}
-      syncThemeLabel();
-    });
-    syncThemeLabel();
-  }
 })();
 </script>
+<!-- lf:footer -->
+<footer class="lf-foot">
+ <div class="lf-wrap">
+  <div class="lf-foot-top">
+   <a class="lf-brand lf-id" href="https://lyra-forge.com/open-source/"><img src="lf/mark.svg" alt="" width="25" height="34"><span class="lf-name">Lyra Forge open source</span></a>
+   <div class="lf-project"><a href="https://github.com/lavallee/yoinker">Source</a><a href="https://github.com/lavallee/yoinker/blob/main/CHANGELOG.md">Changelog</a><a href="https://raw.githubusercontent.com/lavallee/yoinker/main/llms.txt">llms.txt</a><a href="https://github.com/lavallee/yoinker/blob/main/LICENSE">MIT license</a></div>
+  </div>
+  <nav class="lf-family" aria-label="Lyra Forge open-source tools">
+   <div><h2>Collaborate</h2><ul><li><a href="https://lavallee.github.io/toucan/">toucan</a></li><li><a href="https://lavallee.github.io/leyline/">leyline</a></li><li><a href="https://lavallee.github.io/artoo/">artoo</a></li><li><a href="https://lavallee.github.io/vizier/">vizier</a></li><li><a href="https://lavallee.github.io/des/">des</a></li></ul></div>
+   <div><h2>Research &amp; data</h2><ul><li><a href="https://lavallee.github.io/flip/">flip</a></li><li><a href="https://lavallee.github.io/flip-genealogy/">flip-genealogy</a></li><li><a href="https://kickstand.fyi/">kickstand</a></li></ul></div>
+   <div><h2>Work &amp; knowledge</h2><ul><li><a href="https://lavallee.github.io/daymark/">daymark</a></li><li><a href="https://lavallee.github.io/eno/">eno</a></li></ul></div>
+   <div><h2>Agent skills</h2><ul><li><a href="https://lavallee.github.io/spindle/">spindle</a></li><li><a href="https://lavallee.github.io/yoinker/" aria-current="page">yoinker</a></li></ul></div>
+   <div><h2>Infrastructure</h2><ul><li><a href="https://lavallee.github.io/somm/">somm</a></li><li><a href="https://lavallee.github.io/gipper/">gipper</a></li><li><a href="https://lavallee.github.io/milton/">milton</a></li><li><a href="https://lavallee.github.io/chip/">chip</a></li></ul></div>
+  </nav>
+  <div class="lf-foot-meta"><span>yoinker is made by <a href="https://lavallee.github.io/">Marc Lavallee</a> at <a href="https://lyra-forge.com/">Lyra Forge</a>.</span><a href="https://github.com/lyra-forge/marketplace">Plugins for Claude Code and Codex</a></div>
+ </div>
+</footer>
+<!-- /lf:footer -->
 </body>
 </html>
