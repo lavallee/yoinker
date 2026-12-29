@@ -29,31 +29,6 @@ document.querySelectorAll("[data-copy-text]").forEach((button) => {
   });
 });
 
-/* Theme toggle (A2 Admiralty light default, flips cleanly to A3 Night Watch dark) */
-const themeToggle = document.getElementById("theme-toggle");
-if (themeToggle) {
-  const saved = window.localStorage.getItem("yoinker-theme");
-  if (saved === "light" || saved === "dark") {
-    document.documentElement.setAttribute("data-theme", saved);
-  }
-
-  function currentTheme() {
-    return document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light";
-  }
-
-  function syncThemeLabel() {
-    themeToggle.textContent = currentTheme() === "dark" ? "Light" : "Dark";
-  }
-
-  syncThemeLabel();
-  themeToggle.addEventListener("click", () => {
-    const next = currentTheme() === "dark" ? "light" : "dark";
-    document.documentElement.setAttribute("data-theme", next);
-    window.localStorage.setItem("yoinker-theme", next);
-    syncThemeLabel();
-  });
-}
-
 /* Hero Command Bar switcher */
 const heroCmd = document.getElementById("hero-cmd");
 const heroHint = document.getElementById("hero-cmd-hint");
